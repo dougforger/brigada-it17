@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dimensionador de brigada</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: ferramenta técnica para responsável técnico de segurança contra incêndio
+   IDEA a placa de sinalização de emergência e a ficha de cálculo do projeto técnico
+   PICTURE cada brigadista desenhado como uma figura de capacete, agrupado por turno e colorido pelo nível de treinamento
+   COLOUR branco, tinta quase preta, vermelho de segurança dominante; amarelo, laranja e vinho para os três níveis
+   TYPE Barlow Condensed (letreiro de placa) + Barlow
+   LAYOUT laptop: entradas à esquerda, resultado fixo à direita; celular: entradas, depois resultado, com barra de total fixa embaixo */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--ink:light-dark(#1a1a1a,#f1f1f1);--suave:light-dark(#5c5c5c,#a8a8a8);--superficie:light-dark(#f5f4f2,#1f1f1f);--linha:light-dark(#dcdad6,#363636);--vermelho:light-dark(#c8102e,#ff4f5e);--vermelhoFundo:light-dark(#c8102e,#8f0b20);--basico:light-dark(#e9a800,#f5c242);--intermediario:light-dark(#e2582a,#ff7a45);--avancado:light-dark(#7d1020,#e0506a);--aviso:light-dark(#fff4d6,#3a2f12)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.miolo{max-width:1240px;margin-inline:auto}
+.topo{background:var(--vermelhoFundo);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 32px)}
+.topo .miolo{display:grid;grid-template-columns:minmax(0,1fr);gap:16px 32px;align-items:end}
+.topo h1{font-size:clamp(36px,5vw,52px)}
+.topo p{margin:8px 0 0;max-width:62ch;opacity:.92}
+.exemplos{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.exemplos span{width:100%;text-align:right;font-size:14px;opacity:.85}
+.botaoClaro{font:600 15px Barlow,sans-serif;background:#fff;color:#8f0b20;border:0;border-radius:6px;padding:9px 14px;cursor:pointer;min-height:40px}
+.botaoClaro:hover{background:#ffe3e6}
+.botaoClaro[aria-pressed=true]{background:#1a1a1a;color:#fff}
+.principal .miolo{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
+.painel{background:var(--superficie);border:1px solid var(--linha);border-radius:10px;padding:18px;margin-bottom:16px}
+.painel h2{font-size:24px;margin-bottom:12px}
+.painel h3{font-size:20px}
+.linhaCampos{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end}
+label.campo{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+label.campo small{font-weight:400;color:var(--suave)}
+input,select{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--linha);border-radius:6px;padding:8px 10px;min-height:40px}
+input[type=number]{width:7.5em;font-variant-numeric:tabular-nums}
+input:focus,select:focus{outline:2px solid var(--vermelho);outline-offset:1px}
+label.marcador{display:flex;gap:8px;align-items:center;font-size:15px;min-height:40px;cursor:pointer}
+label.marcador input{width:20px;height:20px;min-height:0;accent-color:var(--vermelho)}
+.botao{font:600 15px Barlow,sans-serif;border:1px solid var(--linha);background:var(--bg);color:var(--ink);border-radius:6px;padding:8px 12px;cursor:pointer;min-height:40px}
+.botao:hover{border-color:var(--vermelho);color:var(--vermelho)}
+.botaoPrincipal{background:var(--vermelho);color:#fff;border-color:var(--vermelho)}
+.botaoPrincipal:hover{color:#fff;filter:brightness(1.08)}
+.botaoRemover{border:0;background:none;color:var(--suave);font-size:14px;cursor:pointer;padding:6px;min-height:36px}
+.botaoRemover:hover{color:var(--vermelho)}
+.cabecalhoCartao{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.cabecalhoCartao input{font:700 20px "Barlow Condensed",sans-serif;flex:1;background:transparent;border-color:transparent;padding-left:4px}
+.cabecalhoCartao input:hover{border-color:var(--linha)}
+.etiquetaDivisao{font:700 15px "Barlow Condensed",sans-serif;background:var(--vermelho);color:#fff;border-radius:4px;padding:3px 8px;white-space:nowrap}
+.nota{font-size:14px;color:var(--suave);margin:10px 0 0}
+.alerta{font-size:14px;background:var(--aviso);border-radius:6px;padding:8px 10px;margin:10px 0 0}
+.grade{overflow-x:auto;margin-top:14px}
+.grade table{border-collapse:collapse;width:100%}
+.grade th{font-size:13px;font-weight:600;color:var(--suave);text-align:left;padding:4px 6px;white-space:nowrap}
+.grade td{padding:4px 6px;vertical-align:middle}
+.grade td input[type=text]{width:100%;min-width:8em}
+.grade td input[type=number]{width:6em}
+.turnos{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.turno{display:flex;align-items:center;gap:2px;border:1px solid var(--linha);border-radius:6px;background:var(--bg);padding-left:4px}
+.turno input{border:0;width:9em;min-height:38px}
+.colunaResultado{position:sticky;top:12px}
+.cartaoResultado{border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--bg)}
+.placa{background:var(--vermelhoFundo);color:#fff;padding:16px 20px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.placa strong{font:700 clamp(56px,7vw,80px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.placa span{font-size:17px;max-width:18em}
+.corpoResultado{padding:16px 20px}
+.linhaTurno{padding:12px 0;border-bottom:1px solid var(--linha)}
+.linhaTurno:last-child{border-bottom:0}
+.linhaTurno header{display:flex;justify-content:space-between;gap:12px;font-weight:600;margin-bottom:8px}
+.linhaTurno header b{font:700 24px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.figuras{display:flex;flex-wrap:wrap;gap:2px}
+.figuras svg{width:20px;height:26px}
+.fig-basico{color:var(--basico)}.fig-intermediario{color:var(--intermediario)}.fig-avancado{color:var(--avancado)}
+.legenda{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px 12px;align-items:center;font-size:15px;margin-top:14px;padding-top:14px;border-top:1px solid var(--linha)}
+.legenda i{display:inline-block;width:14px;height:14px;border-radius:3px}
+.legenda .num{font-variant-numeric:tabular-nums;text-align:right;font-weight:700}
+.legenda .carga{color:var(--suave);white-space:nowrap}
+.estrutura{font-size:15px;margin-top:14px;padding-top:14px;border-top:1px solid var(--linha)}
+.acoesResultado{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.secao h2{font-size:clamp(28px,3.4vw,36px);margin-bottom:6px}
+.secao .intro{color:var(--suave);margin:0 0 16px;max-width:70ch}
+.tabelaDetalhe{overflow-x:auto}
+.tabelaDetalhe table{border-collapse:collapse;width:100%;font-size:15px}
+.tabelaDetalhe th{text-align:left;font-size:13px;color:var(--suave);font-weight:600;padding:8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+.tabelaDetalhe td{padding:8px;border-bottom:1px solid var(--linha);vertical-align:top}
+.tabelaDetalhe td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tabelaDetalhe td.regra{color:var(--suave);font-size:14px}
+.tabelaDetalhe tr.subtotal td{font-weight:700;border-bottom:2px solid var(--linha)}
+.colunasTexto{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.colunasTexto ol,.colunasTexto ul{padding-left:20px;margin:0}
+.colunasTexto li{margin-bottom:8px}
+.colunasTexto li b{font-family:"Barlow Condensed",sans-serif;font-size:17px}
+.tabelaCarga{overflow-x:auto;margin-top:12px}
+.tabelaCarga table{border-collapse:collapse;font-size:15px;width:100%}
+.tabelaCarga th,.tabelaCarga td{padding:6px 8px;border-bottom:1px solid var(--linha);text-align:left}
+.tabelaCarga td.n{text-align:right;font-variant-numeric:tabular-nums}
+.barraMovel{display:none}
+.cabecalhoOrganograma{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.ferramentasOrganograma{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.rolagemOrganograma{overflow:auto;border:1px solid var(--linha);border-radius:10px;background:#fff;max-height:85vh;margin-top:8px}
+@media(max-width:900px){.cabecalhoOrganograma{grid-template-columns:minmax(0,1fr)}.ferramentasOrganograma{justify-content:flex-start}}
+#areaDoMemorial:empty{display:none}
+#areaDoMemorial{border-top:4px solid var(--vermelho)}
+@media(max-width:900px){.principal .miolo{grid-template-columns:minmax(0,1fr)}.colunaResultado{position:static}.colunasTexto{grid-template-columns:minmax(0,1fr)}.topo .miolo{grid-template-columns:minmax(0,1fr)}.exemplos{justify-content:flex-start}.exemplos span{text-align:left}}
+@media(max-width:900px){.barraMovel{display:flex;position:sticky;bottom:0;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));font-weight:600;z-index:5}.barraMovel a{color:var(--bg)}}
+@media(max-width:600px){.tabelaDetalhe table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--linha)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--suave);font-size:13px}.stack td.n{text-align:right}.legenda{grid-template-columns:auto minmax(0,1fr) auto}.legenda .carga{grid-column:2/4}}
+.dentroDoClaude .somenteForaDoClaude{display:none!important}
+@media print{.topo,.principal,.secao,.barraMovel{display:none!important}#areaDoMemorial{display:block}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="iconeBrigadista" viewBox="0 0 20 26">
+    <path d="M3 9.5a7 6 0 0 1 14 0z" fill="currentColor"/>
+    <rect x="1.5" y="9" width="17" height="2" rx="1" fill="currentColor"/>
+    <circle cx="10" cy="13.5" r="3.4" fill="currentColor" opacity=".75"/>
+    <path d="M3.5 26v-5.5a6.5 5 0 0 1 13 0V26z" fill="currentColor"/>
+    <rect x="3.5" y="21.5" width="13" height="1.4" fill="var(--bg)" opacity=".7"/>
+  </symbol>
+</svg>
+
+<header class="topo band">
+  <div class="miolo">
+    <div>
+      <h1>Dimensionador de brigada</h1>
+      <p>Calcula a brigada de incêndio mínima pela IT 17/2025 do Corpo de Bombeiros de SP: Tabela A.1 por pavimento e turno, acréscimo da nota 5 ou de 80%, item 4.11.2 para público e nível de treinamento por turno.</p>
+    </div>
+    <div class="exemplos" id="exemplos" hidden>
+      <span>Carregar exemplo da norma</span>
+    </div>
+  </div>
+</header>
+
+<main class="principal band">
+  <div class="miolo">
+    <section class="colunaEntradas" aria-label="Dados da edificação">
+      <div class="painel">
+        <h2>Planta e turnos</h2>
+        <div class="linhaCampos">
+          <label class="campo" style="flex:2 1 14em">Nome da planta<input type="text" id="nomeDaPlanta" data-campo="nomeDaPlanta"></label>
+          <label class="campo" style="flex:2 1 14em">Endereço<input type="text" id="endereco" data-campo="endereco"></label>
+          <label class="campo" style="flex:1 1 12em">Responsável técnico<input type="text" id="responsavelTecnico" data-campo="responsavelTecnico"></label>
+        </div>
+        <p class="nota" style="margin-top:14px;font-weight:600;color:var(--ink)">Turnos de trabalho <small style="font-weight:400;color:var(--suave)">(nota geral b: cada turno é calculado com a sua própria população fixa)</small></p>
+        <div class="turnos" id="listaTurnos" style="margin-top:6px"></div>
+        <label class="marcador" style="margin-top:10px"><input type="checkbox" id="aplicarOpcoesDeReducao" data-campo="aplicarOpcoesDeReducao"> Aplicar as opções de redução de nível permitidas (nota 4 e nota geral e)</label>
+      </div>
+      <div id="listaDivisoes"></div>
+      <button class="botao botaoPrincipal" data-acao="adicionarDivisao">+ Adicionar edificação ou divisão</button>
+      <p class="nota">Ocupação mista: cadastre um cartão por divisão, mesmo que estejam na mesma edificação (item 4.1.2). Use o mesmo nome de edificação para agrupá-las.</p>
+    </section>
+
+    <aside class="colunaResultado" id="resultado" aria-live="polite"></aside>
+  </div>
+</main>
+
+<section class="secao band">
+  <div class="miolo">
+    <h2>Detalhamento por pavimento e turno</h2>
+    <p class="intro">Cada linha mostra a população considerada, o valor da Tabela A.1 e o acréscimo, do jeito que os exemplos da norma apresentam a conta.</p>
+    <div class="tabelaDetalhe" id="tabelaDetalhe"></div>
+  </div>
+</section>
+
+<section class="secao band" id="secaoOrganograma" style="padding-top:0">
+  <div class="miolo">
+    <div class="cabecalhoOrganograma">
+      <div>
+        <h2>Organograma da brigada</h2>
+        <p class="intro">Montado a partir do cálculo, no modelo do Anexo E: coordenador geral, chefes por turno ou por edificação, e um líder por pavimento ou setor com a sua equipe. Digite os nomes direto nos cartões e clique na figura para pôr uma foto. A cor da borda é o nível de treinamento de cada posição.</p>
+      </div>
+      <div class="ferramentasOrganograma">
+        <label class="campo">Impressão<select id="modoDeImpressao"><option value="automatico">Automática (separa se passar de 40 posições)</option><option value="unica">Tudo em uma página</option><option value="porChefe">Uma página por chefe</option></select></label>
+        <button class="botao botaoPrincipal" data-acao-organograma="baixar">Baixar para imprimir (A4 paisagem)</button>
+        <button class="botao somenteForaDoClaude" data-acao-organograma="imprimir">Imprimir / salvar em PDF</button>
+        <button class="botao" data-acao-organograma="limpar">Limpar nomes e fotos</button>
+      </div>
+    </div>
+    <details class="painel" style="margin-top:12px">
+      <summary style="cursor:pointer;font-weight:600">Preencher vários nomes de uma vez</summary>
+      <p class="nota">Um nome por linha, na ordem: coordenador, substituto, chefes e depois cada líder seguido da sua equipe. Para incluir setor ou ramal, use ponto e vírgula: "Maria Souza; Manutenção, ramal 231".</p>
+      <textarea id="listaDeNomes" rows="6" style="width:100%;font:16px Barlow,sans-serif;margin-top:8px;border:1px solid var(--linha);border-radius:6px;padding:8px;background:var(--bg);color:var(--ink)"></textarea>
+      <div class="linhaCampos" style="margin-top:8px"><label class="marcador"><input type="checkbox" id="apenasPosicoesVazias" checked> Só preencher posições vazias</label><button class="botao" data-acao-organograma="preencherLista">Preencher</button></div>
+    </details>
+    <p class="nota" id="situacaoDoOrganograma"></p>
+    <div class="rolagemOrganograma"><div id="organograma" class="organograma"></div></div>
+  </div>
+</section>
+
+<section class="secao band" style="padding-top:0">
+  <div class="miolo colunasTexto">
+    <div>
+      <h2>Avisos deste cálculo</h2>
+      <ul id="listaAvisos"></ul>
+      <h2 style="margin-top:28px">Carga horária mínima</h2>
+      <p class="intro" style="margin-bottom:0">Tabela B.2. Atualização a cada 12 meses, aprovação com 70% e turmas de até 30 alunos.</p>
+      <div class="tabelaCarga">
+        <table>
+          <thead><tr><th>Nível</th><th>Teoria incêndio</th><th>Prática incêndio</th><th>Primeiros socorros</th><th>Total</th></tr></thead>
+          <tbody>
+            <tr><td>Básico</td><td class="n">1 h</td><td class="n">2 h</td><td class="n">1 h</td><td class="n"><b>4 h</b></td></tr>
+            <tr><td>Intermediário</td><td class="n">2 h</td><td class="n">3 h</td><td class="n">3 h</td><td class="n"><b>8 h</b></td></tr>
+            <tr><td>Avançado</td><td class="n">6 h</td><td class="n">8 h</td><td class="n">10 h</td><td class="n"><b>24 h</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <h2>Suposições adotadas</h2>
+      <p class="intro">Pontos em que a IT 17 é ambígua. Em cada um a calculadora usa a leitura mais conservadora; confira antes de protocolar.</p>
+      <ol id="listaSuposicoes"></ol>
+    </div>
+  </div>
+</section>
+
+<div id="areaDoMemorial" class="band"></div>
+<div class="barraMovel" id="barraMovel"></div>
+
+<script>
+/*
+ * Memorial de cálculo da brigada de incêndio — IT 17/2025 (CBPMESP)
+ * --------------------------------------------------------------------
+ * Módulo autocontido (sem dependências) que transforma o RESULTADO do motor
+ * de cálculo da calculadora em um memorial imprimível, citando cada item,
+ * tabela e nota da norma aplicados.
+ *
+ * Uso:
+ *   MemorialIT17.gerarMemorialDeCalculo(resultadoDoDimensionamento, elementoDestino)
+ *     -> injeta o memorial no elemento e devolve o HTML gerado
+ *   MemorialIT17.gerarDocumentoCompletoDoMemorial(resultadoDoDimensionamento)
+ *     -> devolve um documento HTML completo (com CSS de impressão) para baixar/imprimir
+ *   MemorialIT17.gerarHtmlDoMemorial(resultadoDoDimensionamento)
+ *     -> apenas o HTML do memorial (sem <style>)
+ *   MemorialIT17.estilosDoMemorial  -> CSS (escopado em .memorial-it17)
+ *
+ * Formato esperado do resultado (todos os campos são opcionais; o memorial
+ * tolera ausências e recalcula subtotais/totais quando não vierem prontos):
+ * {
+ *   norma: "IT 17/2025",
+ *   identificacao: { nomeDaPlanta, endereco, responsavelTecnico, registroProfissional, dataDoCalculo },
+ *   turnos: [{ idDoTurno, nomeDoTurno, horario }],
+ *   edificacoes: [{
+ *     nomeDaEdificacao, alturaEmMetros, possuiHidrantes, possuiRiscosEspeciais, areaConstruidaEmM2,
+ *     divisoes: [{
+ *       codigoDaDivisao, descricaoDaDivisao, grauDeRisco,            // 'baixo' | 'médio' | 'alto'
+ *       tipoDeAcrescimo,      // 'nota5' | 'oitentaPorCento' | 'publico4112' | 'a2' | 'isenta' | 'normaExterna'
+ *       valoresDaTabela: [ate2, ate4, ate6, ate8, ate10],          // linha da Tabela A.1 usada
+ *       nivelDaTabela: "Básico" | "Intermediário" | "Avançado" | "Nota 8" | "Nota 1",
+ *       lotacaoMaxima, usaIngressosAVenda,                         // só para o item 4.11.2
+ *       pavimentos: [{
+ *         nomeDoPavimento,
+ *         calculosPorTurno: [{
+ *           idDoTurno, populacaoFixa, populacaoConsiderada, motivoDaPopulacaoConsiderada,
+ *           valorDaTabela, faixaDaTabela, excedente, divisorOuPercentual, acrescimo, brigadistas,
+ *           passosPersonalizados: [texto],   // opcional: substitui os passos gerados automaticamente
+ *           referencias: ["Tabela A.1", "Nota 5"]
+ *         }]
+ *       }],
+ *       subtotaisPorTurno: { [idDoTurno]: n }
+ *     }]
+ *   }],
+ *   totaisPorTurno: { [idDoTurno]: n },
+ *   totalGeral: n,
+ *   distribuicaoPorNivel: [{ idDoTurno, basico, intermediario, avancado, justificativa, referencias: [] }],
+ *   referenciasAplicadas: [{ codigo, resumo }],
+ *   suposicoes: [{ codigo, texto }],
+ *   avisos: [texto]
+ * }
+ */
+(function (escopoGlobal) {
+  'use strict';
+
+  // ------------------------------------------------------------------
+  // 1. Catálogo da norma: texto dos itens, tabelas e notas citados.
+  //    Transcrito da IT 17/2025 (Portaria CCB 003/800/25).
+  // ------------------------------------------------------------------
+  var catalogoDaNorma = {
+    '4.1.1': {
+      titulo: 'Item 4.1.1 – Quantidade por turno',
+      texto: 'A quantidade de brigadistas por turno é determinada pela Tabela A.1, que leva em conta a população fixa por turno, o grau de risco e os grupos/divisões de ocupação da edificação ou área de risco.'
+    },
+    '4.1.2': {
+      titulo: 'Item 4.1.2 – Ocupação mista',
+      texto: 'Quando em uma edificação e/ou área de risco houver ocupação mista, o número de brigadistas pode ser calculado para cada tipo de divisão de ocupação, independente do isolamento de risco ou compartimentação.'
+    },
+    '4.1.3': {
+      titulo: 'Item 4.1.3 – Distribuição dos brigadistas',
+      texto: 'Após o cálculo da quantidade de brigadistas, deve-se compor a brigada com a participação de pessoas distribuídas por toda a edificação ou área de risco, visando manter brigadistas posicionados estrategicamente para agir de forma rápida.'
+    },
+    'Tabela A.1': {
+      titulo: 'Tabela A.1 – Composição mínima da brigada de incêndio por pavimento',
+      texto: 'Define, por divisão de ocupação e grau de risco, o número mínimo de brigadistas por pavimento em função da população fixa (faixas até 2, até 4, até 6, até 8 e até 10 pessoas; acima de 10 conforme a coluna "Acima de 10"), além do nível de treinamento (Anexo B) e do nível da instalação (Tabela A.2).'
+    },
+    'Nota 1': {
+      titulo: 'Tabela A.1, nota específica 1 – Divisão C-2',
+      texto: 'Na Divisão C-2, as edificações com menos de 5000 m² devem atender o nível básico de treinamento e de instalação. Já nas edificações com mais do que 5000 m², um mínimo de 4 (quatro) brigadistas por turno devem ser treinados no nível intermediário de treinamento/instalações, e os demais brigadistas no nível básico.'
+    },
+    'Nota 2': {
+      titulo: 'Tabela A.1, nota específica 2 – Divisão A-3',
+      texto: 'Na Divisão A-3, a população fixa com idade acima de 60 anos e abaixo de 18 anos não é considerada no cálculo.'
+    },
+    'Nota 3': {
+      titulo: 'Tabela A.1, nota específica 3 – Divisão B-2',
+      texto: 'Na Divisão B-2, somente os funcionários da edificação são considerados na composição da brigada de incêndio.'
+    },
+    'Nota 4': {
+      titulo: 'Tabela A.1, nota específica 4 – Altura até 12 m',
+      texto: 'As edificações com altura inferior ou igual a 12 m, com exigência de treinamento intermediário, podem optar pelo nível de treinamento básico de combate a incêndio.'
+    },
+    'Nota 5': {
+      titulo: 'Tabela A.1, nota específica 5 – População acima de 10 pessoas',
+      texto: 'Quando a população fixa for maior que 10 pessoas, será acrescido mais um brigadista para cada grupo de até 20 pessoas para risco baixo, mais um brigadista para cada grupo de até 15 pessoas para risco médio e mais um brigadista para cada grupo de até 10 pessoas para risco alto (ver exemplo B).'
+    },
+    'Nota 6': {
+      titulo: 'Tabela A.1, nota específica 6 – Divisões B-1 e B-2',
+      texto: 'Nas divisões B-1 e B-2, quando os funcionários da edificação não forem distribuídos nos pavimentos, o cálculo será 50% do número total de funcionários existentes na edificação.'
+    },
+    'Nota 7': {
+      titulo: 'Tabela A.1, nota específica 7 – Divisão M-2',
+      texto: 'Na Divisão M-2, a quantidade mínima de brigadistas deve ser conforme o previsto nesta tabela ou de acordo com a necessidade no cenário de combate ao incêndio, o que for maior.'
+    },
+    'Nota 8': {
+      titulo: 'Tabela A.1, nota específica 8 – Níveis acima de 20 brigadistas',
+      texto: 'O cálculo que prevê até 20 brigadistas, poderá ser treinado no nível básico. Acima de 20 brigadistas, no mínimo 4 (quatro) brigadistas por turno devem ser treinados no nível intermediário de treinamento/instalações, acrescidos 1 (um) a cada grupo de 20 brigadistas, e os demais brigadistas no nível básico.'
+    },
+    'Nota geral a': {
+      titulo: 'Tabela A.1, nota geral "a" – Turnos e afastamentos',
+      texto: 'A definição do número mínimo de brigadistas deve prever os turnos, a natureza de trabalho e os eventuais afastamentos, sendo que a previsão de brigadistas contempla todas as atividades existentes na edificação, ou seja, se durante o período noturno funcionar alguma atividade deve ser previsto o número mínimo de brigadistas.'
+    },
+    'Nota geral b': {
+      titulo: 'Tabela A.1, nota geral "b" – Cálculo por turno',
+      texto: 'Caso haja diversos turnos de serviço, o número mínimo de brigadistas deve ser calculado em função da população fixa do turno, ou seja, se durante o período diurno a população fixa for de 80 funcionários, calcula-se o número de brigadistas para essa quantidade de funcionários e, se durante o período noturno a população fixa for de 20 funcionários, calcula-se o número de brigadistas somente para essa quantidade de funcionários (ver exemplo A).'
+    },
+    'Nota geral c': {
+      titulo: 'Tabela A.1, nota geral "c" – Bombeiros civis',
+      texto: 'Os bombeiros civis devem ser considerados na composição da brigada de incêndio da edificação, desde que atendam aos parâmetros estabelecidos nesta IT e estejam com credenciamento vigente junto ao CBPMESP.'
+    },
+    'Nota geral d': {
+      titulo: 'Tabela A.1, nota geral "d" – Classificação por analogia',
+      texto: 'A edificação que não for enquadrada em nenhuma das divisões previstas neste anexo deve ser classificada por analogia com o nível de risco mais próximo.'
+    },
+    'Nota geral e': {
+      titulo: 'Tabela A.1, nota geral "e" – Sem hidrantes',
+      texto: 'As edificações que não possuírem hidrantes em suas instalações podem optar pelo nível de treinamento básico de combate a incêndio.'
+    },
+    'Nota geral f': {
+      titulo: 'Tabela A.1, nota geral "f" – Riscos especiais',
+      texto: 'Para edificações que possua riscos especiais (caldeiras, central de distribuição elétrica, produtos perigosos e espaços confinados) a brigada deverá ter formação intermediário.'
+    },
+    'Exemplos da Tabela A.1': {
+      titulo: 'Anexo A – Exemplos A a E',
+      texto: 'Os exemplos do Anexo A mostram a aplicação da Tabela A.1 e da nota 5, com arredondamento do acréscimo para o inteiro superior (ex.: 15/20 = 0,75 = 1 brigadista; 106/10 = 10,6 = 11 brigadistas) e soma dos turnos para o total da edificação.'
+    },
+    '4.11.2': {
+      titulo: 'Item 4.11.2 – Locais de reunião de público',
+      texto: 'Em ocupações temporárias (F-7) ou em edificações classificadas como F-2, F-3, F-5, F-6, F-8 e F-11, o cálculo do número de brigadistas deve levar em conta a população máxima prevista para o local, na razão de: a) lotação até 1.000 pessoas: no mínimo 05; b) entre 1.000 e 2.500: no mínimo 10; c) entre 2.500 e 5.000: no mínimo 15; d) entre 5.000 e 10.000: no mínimo 20; e) acima de 10.000 pessoas: acrescentar 1 brigadista para cada grupo de 500 pessoas.'
+    },
+    '4.11.3': {
+      titulo: 'Item 4.11.3 – Ingressos colocados à venda',
+      texto: 'É permitido definir o número de brigadistas (para as ocupações F-3, F-5, F-6 e F-7) em função da quantidade efetiva de ingressos colocados à venda ou limitação do número de pessoas quando o evento for gratuito, devendo esta informação ficar à disposição do Corpo de Bombeiros e afixada junto à entrada principal, conforme IT 20.'
+    },
+    '4.11.7': {
+      titulo: 'Item 4.11.7 – Termo de Compromisso',
+      texto: 'Para as edificações classificadas como F-3, F-5, F-6 e F-11, o responsável técnico pode apresentar o Termo de Compromisso conforme Anexo H, ficando dispensado da apresentação do Atestado de Brigada de Incêndio para a obtenção do AVCB.'
+    },
+    'Tabela B.2': {
+      titulo: 'Tabela B.2 – Módulo e carga horária mínima por nível',
+      texto: 'Básico: 1 h teórica e 2 h prática de combate a incêndio, 1 h de primeiros socorros (4 h). Intermediário: 2 h teórica e 3 h prática de combate a incêndio, 3 h de primeiros socorros (8 h). Avançado: 6 h teórica e 8 h prática de combate a incêndio, 4 h teórica e 6 h prática de primeiros socorros (24 h).'
+    },
+    '4.4.1.1': {
+      titulo: 'Item 4.4.1.1 – Parte teórica em EAD',
+      texto: 'Os brigadistas, opcionalmente, poderão realizar a parte teórica do conteúdo em formato de Ensino à Distância – EAD, disponibilizado pelo Corpo de Bombeiros do Estado de São Paulo.'
+    },
+    '4.4.1.4.1': {
+      titulo: 'Item 4.4.1.4.1 – Renovação por troca de 50% dos membros',
+      texto: 'O atestado de brigada de incêndio deve ser renovado quando houver alteração de 50% dos seus membros.'
+    },
+    '4.4.1.4.2': {
+      titulo: 'Item 4.4.1.4.2 – Atualização anual',
+      texto: 'A cada 12 meses deve ser realizada a atualização para os brigadistas já formados, com a emissão de atestado de brigada de incêndio.'
+    },
+    '4.4.2': {
+      titulo: 'Item 4.4.2 – Aproveitamento mínimo',
+      texto: 'Os brigadistas que concluírem a formação ou a atualização, com aproveitamento mínimo de 70% em avaliação teórica e/ou prática, podem receber certificados de brigadista.'
+    },
+    '4.4.9': {
+      titulo: 'Item 4.4.9 – Tamanho das turmas',
+      texto: 'Para fins de instrução prática e teórica, os grupos de alunos do curso de formação ou atualização da brigada de incêndio devem ser compostos de, no máximo, 30 (trinta) alunos.'
+    },
+    '4.10.1.3': {
+      titulo: 'Item 4.10.1.3 – Produtos perigosos',
+      texto: 'Em edificações e/ou áreas de risco que produzam, manipulem ou armazenem produtos perigosos deve-se aplicar o estabelecido no item 22 da Tabela B.1 a todos os funcionários que trabalham com o manuseio dos produtos perigosos.'
+    },
+    'Anexo G': {
+      titulo: 'Anexo G – Brigada florestal (M-6)',
+      texto: 'A Divisão M-6 (terra selvagem) é dimensionada pelo Anexo G, e não pela tabela de população fixa.'
+    },
+    'IT 35': {
+      titulo: 'IT 35 – Túneis (M-1)',
+      texto: 'A Divisão M-1 (túnel) remete à Instrução Técnica nº 35.'
+    }
+  };
+
+  // Ordem em que as referências aparecem no anexo do memorial.
+  var ordemDasReferencias = ['4.1.1', '4.1.2', '4.1.3', 'Tabela A.1', 'Nota 1', 'Nota 2', 'Nota 3', 'Nota 4', 'Nota 5',
+    'Nota 6', 'Nota 7', 'Nota 8', 'Nota geral a', 'Nota geral b', 'Nota geral c', 'Nota geral d', 'Nota geral e',
+    'Nota geral f', 'Exemplos da Tabela A.1', '4.11.2', '4.11.3', '4.11.7', 'Tabela B.2', '4.4.1.1', '4.4.1.4.1',
+    '4.4.1.4.2', '4.4.2', '4.4.9', '4.10.1.3', 'Anexo G', 'IT 35'];
+
+  var cargaHorariaPorNivel = {
+    basico: { nome: 'Básico', teoricaIncendio: 1, praticaIncendio: 2, primeirosSocorros: '1 h', totalDeHoras: 4 },
+    intermediario: { nome: 'Intermediário', teoricaIncendio: 2, praticaIncendio: 3, primeirosSocorros: '3 h', totalDeHoras: 8 },
+    avancado: { nome: 'Avançado', teoricaIncendio: 6, praticaIncendio: 8, primeirosSocorros: '4 h teórica + 6 h prática', totalDeHoras: 24 }
+  };
+
+  var divisorPorGrauDeRisco = { baixo: 20, medio: 15, alto: 10 };
+
+  // Suposições que o memorial acrescenta sozinho quando a situação ocorre.
+  var suposicoesPadrao = {
+    calculoPorPavimento: 'O cálculo é feito por pavimento (ou setor) e por turno, e depois somado, como na Tabela A.1 ("por pavimento") e no Exemplo C. O Exemplo D da norma soma a população de todo o shopping de uma vez; quando o usuário agrupa a população em um único setor, o resultado segue essa leitura.',
+    arredondamentoNota5: 'O acréscimo da nota 5 é arredondado para o inteiro superior ("cada grupo de até N pessoas"), como fazem os Exemplos B e C (0,75 = 1; 10,6 = 11).',
+    arredondamentoOitenta: 'A norma não diz como arredondar os 80% da população fixa (E-5, E-6, L-1, L-2, L-3) quando o resultado é fracionário. Adotou-se o arredondamento para o inteiro superior, a leitura mais conservadora.',
+    totalSomaTurnos: 'O total da edificação é a soma dos turnos, como no Exemplo A (15 diurno + 9 noturno = 24). Em cada turno deve haver, presentes, os brigadistas calculados para aquele turno.',
+    populacaoZero: 'Pavimento ou turno sem população fixa foi considerado com 0 brigadistas próprios; a norma não trata esse caso. Avalie se a cobertura por brigadistas de outro pavimento é suficiente (item 4.1.3).',
+    nota8: 'Na nota 8, o limite de 20 brigadistas e o acréscimo "1 a cada grupo de 20" foram lidos por turno, contando cada grupo completo ou iniciado acima dos 20 primeiros (ex.: 32 brigadistas = 4 + 1 = 5 no intermediário).',
+    fronteiras4112: 'Nas fronteiras exatas do item 4.11.2 (1.000, 2.500, 5.000 e 10.000 pessoas) adotou-se a faixa de baixo, lendo "até 1.000" de forma literal (1.000 pessoas = 5 brigadistas). Acima de 10.000 pessoas, o acréscimo parte de 20 brigadistas e soma 1 a cada grupo de até 500 pessoas excedentes.',
+    a2Soma: 'Na A-2 adotou-se a soma: 80% dos funcionários da edificação MAIS 1 brigadista por pavimento, arredondando os 80% para cima.',
+    exemploDDivisor: 'O Exemplo D da norma menciona "grupo de até 10 para risco médio", mas faz a conta com 15. Seguiu-se a nota 5 (15 pessoas para risco médio).'
+  };
+
+  // ------------------------------------------------------------------
+  // 2. Utilitários
+  // ------------------------------------------------------------------
+  function escaparHtml(valor) {
+    if (valor === null || valor === undefined) return '';
+    return String(valor)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function ehNumero(valor) { return typeof valor === 'number' && isFinite(valor); }
+
+  function formatarNumero(valor, casasDecimais) {
+    if (!ehNumero(valor)) return '—';
+    var casas = casasDecimais === undefined ? (Number.isInteger(valor) ? 0 : 2) : casasDecimais;
+    return valor.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  }
+
+  function normalizarGrauDeRisco(grau) {
+    if (!grau) return '';
+    var semAcento = String(grau).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    if (semAcento.indexOf('baix') === 0) return 'baixo';
+    if (semAcento.indexOf('med') === 0) return 'medio';
+    if (semAcento.indexOf('alt') === 0) return 'alto';
+    return semAcento;
+  }
+
+  function nomeDoGrauDeRisco(grau) {
+    var mapaDeNomes = { baixo: 'baixo', medio: 'médio', alto: 'alto' };
+    return mapaDeNomes[normalizarGrauDeRisco(grau)] || (grau ? String(grau).toLowerCase() : 'não informado');
+  }
+
+  // Aceita variações de escrita vindas da calculadora ("Item 4.11.2", "Acréscimo de 80%").
+  function normalizarCodigoDeReferencia(codigo) {
+    if (codigo === null || codigo === undefined) return '';
+    var codigoLimpo = String(codigo).trim().replace(/^item\s+/i, '');
+    if (/^acr[ée]scimo de 80/i.test(codigoLimpo)) return 'Tabela A.1';
+    if (/^nota\s+(\d)$/i.test(codigoLimpo)) return 'Nota ' + codigoLimpo.replace(/\D/g, '');
+    return codigoLimpo;
+  }
+
+  function plural(quantidade, singular, pluralTexto) {
+    return quantidade === 1 ? singular : pluralTexto;
+  }
+
+  function textoDeBrigadistas(quantidade) {
+    return formatarNumero(quantidade) + ' ' + plural(quantidade, 'brigadista', 'brigadistas');
+  }
+
+  function faixaDaTabelaParaPopulacao(populacao) {
+    var limitesDasFaixas = [2, 4, 6, 8, 10];
+    for (var indice = 0; indice < limitesDasFaixas.length; indice++) {
+      if (populacao <= limitesDasFaixas[indice]) return { indice: indice, rotulo: 'até ' + limitesDasFaixas[indice] };
+    }
+    return { indice: 4, rotulo: 'até 10' };
+  }
+
+  function listaDeTurnos(resultado) {
+    var turnosInformados = Array.isArray(resultado.turnos) ? resultado.turnos : [];
+    if (turnosInformados.length) return turnosInformados;
+    // Sem lista de turnos: deduz pelos cálculos.
+    var idsEncontrados = [];
+    percorrerCalculos(resultado, function (calculo) {
+      var id = calculo.idDoTurno === undefined ? 'turno-unico' : calculo.idDoTurno;
+      if (idsEncontrados.indexOf(id) < 0) idsEncontrados.push(id);
+    });
+    if (!idsEncontrados.length) idsEncontrados.push('turno-unico');
+    return idsEncontrados.map(function (id) {
+      return { idDoTurno: id, nomeDoTurno: id === 'turno-unico' ? 'Turno único' : String(id) };
+    });
+  }
+
+  function nomeDoTurno(turnos, idDoTurno) {
+    for (var indice = 0; indice < turnos.length; indice++) {
+      if (turnos[indice].idDoTurno === idDoTurno) return turnos[indice].nomeDoTurno || String(idDoTurno);
+    }
+    return idDoTurno === undefined || idDoTurno === 'turno-unico' ? 'Turno único' : String(idDoTurno);
+  }
+
+  function percorrerCalculos(resultado, funcaoDeVisita) {
+    (resultado.edificacoes || []).forEach(function (edificacao, indiceEdificacao) {
+      (edificacao.divisoes || []).forEach(function (divisao, indiceDivisao) {
+        (divisao.pavimentos || []).forEach(function (pavimento, indicePavimento) {
+          (pavimento.calculosPorTurno || []).forEach(function (calculo) {
+            funcaoDeVisita(calculo, pavimento, divisao, edificacao, indiceEdificacao, indiceDivisao, indicePavimento);
+          });
+        });
+      });
+    });
+  }
+
+  function idDoTurnoDoCalculo(calculo) {
+    return calculo.idDoTurno === undefined ? 'turno-unico' : calculo.idDoTurno;
+  }
+
+  // Subtotais por turno de uma divisão (usa o que veio pronto ou soma os pavimentos).
+  function subtotaisDaDivisao(divisao) {
+    if (divisao.subtotaisPorTurno && Object.keys(divisao.subtotaisPorTurno).length) return divisao.subtotaisPorTurno;
+    var somaPorTurno = {};
+    (divisao.pavimentos || []).forEach(function (pavimento) {
+      (pavimento.calculosPorTurno || []).forEach(function (calculo) {
+        var id = idDoTurnoDoCalculo(calculo);
+        somaPorTurno[id] = (somaPorTurno[id] || 0) + (ehNumero(calculo.brigadistas) ? calculo.brigadistas : 0);
+      });
+    });
+    return somaPorTurno;
+  }
+
+  function totaisPorTurnoDoResultado(resultado) {
+    if (resultado.totaisPorTurno && Object.keys(resultado.totaisPorTurno).length) return resultado.totaisPorTurno;
+    var somaPorTurno = {};
+    (resultado.edificacoes || []).forEach(function (edificacao) {
+      (edificacao.divisoes || []).forEach(function (divisao) {
+        var subtotais = subtotaisDaDivisao(divisao);
+        Object.keys(subtotais).forEach(function (id) { somaPorTurno[id] = (somaPorTurno[id] || 0) + subtotais[id]; });
+      });
+    });
+    return somaPorTurno;
+  }
+
+  function totalGeralDoResultado(resultado) {
+    if (ehNumero(resultado.totalGeral)) return resultado.totalGeral;
+    var totais = totaisPorTurnoDoResultado(resultado);
+    return Object.keys(totais).reduce(function (soma, id) { return soma + totais[id]; }, 0);
+  }
+
+  // ------------------------------------------------------------------
+  // 3. Passos do cálculo de um pavimento/turno, no estilo dos exemplos da norma
+  // ------------------------------------------------------------------
+  function gerarPassosDoCalculo(calculo, divisao, registradorDeReferencias, registradorDeSuposicoes) {
+    var referenciasDoCalculo = [];
+    (calculo.referencias || []).forEach(function (codigo) {
+      var codigoNormalizado = normalizarCodigoDeReferencia(codigo);
+      if (codigoNormalizado && referenciasDoCalculo.indexOf(codigoNormalizado) < 0) referenciasDoCalculo.push(codigoNormalizado);
+    });
+    function citar(codigo) {
+      if (referenciasDoCalculo.indexOf(codigo) < 0) referenciasDoCalculo.push(codigo);
+    }
+
+    if (Array.isArray(calculo.passosPersonalizados) && calculo.passosPersonalizados.length) {
+      referenciasDoCalculo.forEach(registradorDeReferencias);
+      return { passos: calculo.passosPersonalizados.map(function (passo) { return { texto: passo }; }), referencias: referenciasDoCalculo };
+    }
+
+    var passos = [];
+    var tipoDeAcrescimo = divisao.tipoDeAcrescimo || 'nota5';
+    var populacaoInformada = calculo.populacaoFixa;
+    var populacaoConsiderada = ehNumero(calculo.populacaoConsiderada) ? calculo.populacaoConsiderada : populacaoInformada;
+    var brigadistas = calculo.brigadistas;
+
+    if (ehNumero(populacaoInformada) && ehNumero(populacaoConsiderada) && populacaoConsiderada !== populacaoInformada) {
+      passos.push({
+        texto: 'População fixa informada = ' + formatarNumero(populacaoInformada) + ' pessoas; população considerada no cálculo = ' +
+          formatarNumero(populacaoConsiderada) + ' pessoas' + (calculo.motivoDaPopulacaoConsiderada ? ' (' + calculo.motivoDaPopulacaoConsiderada + ')' : '') + '.'
+      });
+    }
+
+    if (tipoDeAcrescimo === 'isenta') {
+      citar('Tabela A.1');
+      passos.push({ texto: 'Divisão ' + (divisao.codigoDaDivisao || '') + ' isenta de brigada de incêndio (Tabela A.1).' });
+    } else if (tipoDeAcrescimo === 'normaExterna') {
+      var codigoExterno = divisao.codigoDaDivisao === 'M-6' ? 'Anexo G' : 'IT 35';
+      citar(codigoExterno);
+      passos.push({ texto: 'Divisão ' + (divisao.codigoDaDivisao || '') + ': dimensionamento fora da Tabela A.1 (' + catalogoDaNorma[codigoExterno].titulo + '). ' +
+        (ehNumero(brigadistas) ? 'Quantidade adotada = ' + textoDeBrigadistas(brigadistas) + '.' : 'Quantidade a definir pela norma específica.') });
+    } else if (tipoDeAcrescimo === 'publico4112') {
+      citar('4.11.2');
+      if (divisao.usaIngressosAVenda) citar('4.11.3');
+      var lotacao = ehNumero(divisao.lotacaoMaxima) ? divisao.lotacaoMaxima : populacaoConsiderada;
+      registradorDeSuposicoes('fronteiras4112');
+      if (ehNumero(lotacao) && lotacao > 0) passos.push({ texto: (divisao.usaIngressosAVenda ? 'Ingressos colocados à venda / limite de pessoas (item 4.11.3) = ' : 'Lotação máxima prevista para o local = ') + formatarNumero(lotacao) + ' pessoas.' });
+      passos.push({ texto: descreverFaixaDoItem4112(lotacao) });
+      if (ehNumero(brigadistas)) passos.push({ texto: 'Número mínimo de brigadistas = ' + textoDeBrigadistas(brigadistas) + ' (item 4.11.2).', destaque: true });
+    } else if (tipoDeAcrescimo === 'a2') {
+      citar('Tabela A.1');
+      registradorDeSuposicoes('a2Soma');
+      var oitentaPorCentoA2 = ehNumero(populacaoConsiderada) ? populacaoConsiderada * 0.8 : null;
+      passos.push({ texto: 'Funcionários da edificação = ' + formatarNumero(populacaoConsiderada) + ' → 80% = ' + formatarNumero(oitentaPorCentoA2) +
+        ' → ' + formatarNumero(ehNumero(oitentaPorCentoA2) ? Math.ceil(oitentaPorCentoA2 - 1e-9) : null) + ' (arredondado para cima).', suposicao: true });
+      if (ehNumero(calculo.acrescimo)) passos.push({ texto: 'Acréscimo de 1 brigadista por pavimento = ' + textoDeBrigadistas(calculo.acrescimo) + '.' });
+      if (ehNumero(brigadistas)) passos.push({ texto: 'Número de brigadistas = ' + textoDeBrigadistas(brigadistas) + '.', destaque: true });
+    } else {
+      // 'nota5' e 'oitentaPorCento' partem da linha da Tabela A.1
+      citar('Tabela A.1');
+      if (!ehNumero(populacaoConsiderada) || populacaoConsiderada <= 0) {
+        registradorDeSuposicoes('populacaoZero');
+        passos.push({ texto: 'Sem população fixa neste pavimento/turno: 0 brigadistas.', suposicao: true });
+      } else if (populacaoConsiderada <= 10) {
+        var faixa = calculo.faixaDaTabela ? { rotulo: calculo.faixaDaTabela } : faixaDaTabelaParaPopulacao(populacaoConsiderada);
+        var valorDaFaixa = ehNumero(calculo.valorDaTabela) ? calculo.valorDaTabela :
+          (Array.isArray(divisao.valoresDaTabela) ? divisao.valoresDaTabela[faixaDaTabelaParaPopulacao(populacaoConsiderada).indice] : brigadistas);
+        passos.push({ texto: 'População fixa de ' + formatarNumero(populacaoConsiderada) + ' ' + plural(populacaoConsiderada, 'pessoa', 'pessoas') +
+          ' → coluna "' + faixa.rotulo + '" da Tabela A.1 = ' + textoDeBrigadistas(valorDaFaixa) + '.' });
+        passos.push({ texto: 'Número de brigadistas no pavimento = ' + textoDeBrigadistas(ehNumero(brigadistas) ? brigadistas : valorDaFaixa) + '.', destaque: true });
+      } else {
+        var valorAteDez = ehNumero(calculo.valorDaTabela) ? calculo.valorDaTabela :
+          (Array.isArray(divisao.valoresDaTabela) ? divisao.valoresDaTabela[4] : null);
+        var excedente = ehNumero(calculo.excedente) ? calculo.excedente : populacaoConsiderada - 10;
+        passos.push({ texto: 'População fixa até 10 pessoas = ' + textoDeBrigadistas(valorAteDez) + ' (Tabela A.1, divisão ' + (divisao.codigoDaDivisao || '') +
+          ', risco ' + nomeDoGrauDeRisco(divisao.grauDeRisco) + ', coluna "até 10").' });
+
+        if (tipoDeAcrescimo === 'oitentaPorCento') {
+          registradorDeSuposicoes('arredondamentoOitenta');
+          var oitentaPorCento = excedente * 0.8;
+          var acrescimoOitenta = ehNumero(calculo.acrescimo) ? calculo.acrescimo : Math.ceil(oitentaPorCento - 1e-9);
+          passos.push({ texto: 'População fixa acima de 10 = ' + formatarNumero(populacaoConsiderada) + ' − 10 = ' + formatarNumero(excedente) +
+            ' pessoas → 80% da população fixa (coluna "Acima de 10" da Tabela A.1) = ' +
+            (Number.isInteger(oitentaPorCento) ? '' : formatarNumero(oitentaPorCento) + ' → arredondado para cima = ') +
+            textoDeBrigadistas(acrescimoOitenta) + '.', suposicao: !Number.isInteger(oitentaPorCento) });
+          passos.push({ texto: 'Número de brigadistas no pavimento = ' + formatarNumero(valorAteDez) + ' + ' + formatarNumero(acrescimoOitenta) +
+            ' = ' + textoDeBrigadistas(ehNumero(brigadistas) ? brigadistas : valorAteDez + acrescimoOitenta) + '.', destaque: true });
+        } else {
+          citar('Nota 5');
+          registradorDeSuposicoes('arredondamentoNota5');
+          var divisor = ehNumero(calculo.divisorOuPercentual) ? calculo.divisorOuPercentual : divisorPorGrauDeRisco[normalizarGrauDeRisco(divisao.grauDeRisco)];
+          var quociente = ehNumero(divisor) ? excedente / divisor : null;
+          var acrescimo = ehNumero(calculo.acrescimo) ? calculo.acrescimo : (ehNumero(quociente) ? Math.ceil(quociente - 1e-9) : null);
+          passos.push({ texto: 'População fixa acima de 10 = ' + formatarNumero(populacaoConsiderada) + ' − 10 = ' + formatarNumero(excedente) +
+            ' pessoas = ' + formatarNumero(excedente) + '/' + formatarNumero(divisor) + ' (mais 1 brigadista para cada grupo de até ' + formatarNumero(divisor) +
+            ' pessoas para risco ' + nomeDoGrauDeRisco(divisao.grauDeRisco) + ', nota 5) = ' +
+            (ehNumero(quociente) && !Number.isInteger(quociente) ? formatarNumero(quociente) + ' = ' : '') + textoDeBrigadistas(acrescimo) + '.' });
+          passos.push({ texto: 'Número de brigadistas no pavimento = ' + formatarNumero(valorAteDez) + ' (população até 10) + ' + formatarNumero(acrescimo) +
+            ' (população acima de 10) = ' + textoDeBrigadistas(ehNumero(brigadistas) ? brigadistas : valorAteDez + acrescimo) + '.', destaque: true });
+        }
+      }
+      if (divisao.codigoDaDivisao === 'M-2') {
+        citar('Nota 7');
+        passos.push({ texto: 'Divisão M-2: adotar o maior valor entre a Tabela A.1 e a necessidade do cenário de combate a incêndio (nota 7).' });
+      }
+    }
+
+    referenciasDoCalculo.forEach(registradorDeReferencias);
+    return { passos: passos, referencias: referenciasDoCalculo };
+  }
+
+  function descreverFaixaDoItem4112(lotacao) {
+    if (!ehNumero(lotacao) || lotacao <= 0) return 'Lotação não informada: informe a lotação máxima (ou os ingressos colocados à venda) para enquadrar no item 4.11.2.';
+    if (lotacao <= 1000) return 'Lotação até 1.000 pessoas → mínimo de 5 brigadistas (item 4.11.2, alínea a).';
+    if (lotacao <= 2500) return 'Lotação entre 1.000 e 2.500 pessoas → mínimo de 10 brigadistas (item 4.11.2, alínea b).';
+    if (lotacao <= 5000) return 'Lotação entre 2.500 e 5.000 pessoas → mínimo de 15 brigadistas (item 4.11.2, alínea c).';
+    if (lotacao <= 10000) return 'Lotação entre 5.000 e 10.000 pessoas → mínimo de 20 brigadistas (item 4.11.2, alínea d).';
+    var gruposDeQuinhentos = Math.ceil((lotacao - 10000) / 500 - 1e-9);
+    return 'Lotação acima de 10.000 pessoas → 20 brigadistas + 1 a cada grupo de 500 pessoas acima de 10.000: (' + formatarNumero(lotacao) +
+      ' − 10.000)/500 = ' + formatarNumero((lotacao - 10000) / 500) + ' → ' + formatarNumero(gruposDeQuinhentos) + ' → 20 + ' + formatarNumero(gruposDeQuinhentos) +
+      ' = ' + formatarNumero(20 + gruposDeQuinhentos) + ' brigadistas (item 4.11.2, alínea e).';
+  }
+
+  // ------------------------------------------------------------------
+  // 4. Montagem do HTML do memorial
+  // ------------------------------------------------------------------
+  function gerarHtmlDoMemorial(resultadoRecebido) {
+    var resultado = resultadoRecebido || {};
+    var identificacao = resultado.identificacao || {};
+    var turnos = listaDeTurnos(resultado);
+    var edificacoes = resultado.edificacoes || [];
+    var referenciasUsadas = [];
+    var chavesDeSuposicoesAutomaticas = [];
+
+    function registrarReferencia(codigoRecebido) {
+      var codigo = normalizarCodigoDeReferencia(codigoRecebido);
+      if (codigo && referenciasUsadas.indexOf(codigo) < 0) referenciasUsadas.push(codigo);
+    }
+    function registrarSuposicao(chave) {
+      if (chavesDeSuposicoesAutomaticas.indexOf(chave) < 0) chavesDeSuposicoesAutomaticas.push(chave);
+    }
+
+    ['4.1.1', 'Tabela A.1', 'Nota geral a'].forEach(registrarReferencia);
+    if (turnos.length > 1) { registrarReferencia('Nota geral b'); registrarSuposicao('totalSomaTurnos'); }
+    var possuiOcupacaoMista = edificacoes.some(function (edificacao) { return (edificacao.divisoes || []).length > 1; });
+    if (possuiOcupacaoMista) registrarReferencia('4.1.2');
+    var possuiVariosPavimentos = edificacoes.some(function (edificacao) {
+      return (edificacao.divisoes || []).some(function (divisao) { return (divisao.pavimentos || []).length > 1; });
+    });
+    if (possuiVariosPavimentos) registrarSuposicao('calculoPorPavimento');
+
+    var partes = [];
+    var dataDoCalculo = identificacao.dataDoCalculo || new Date().toLocaleDateString('pt-BR');
+    var totalGeral = totalGeralDoResultado(resultado);
+    var totaisPorTurno = totaisPorTurnoDoResultado(resultado);
+
+    // Cabeçalho
+    partes.push('<header class="mm-cabecalho">' +
+      '<p class="mm-orgao">Corpo de Bombeiros da Polícia Militar do Estado de São Paulo · ' + escaparHtml(resultado.norma || 'IT 17/2025') + ' – Brigada de incêndio</p>' +
+      '<h1>Memorial de cálculo da brigada de incêndio</h1>' +
+      '<dl class="mm-identificacao">' +
+      linhaDeIdentificacao('Planta / estabelecimento', identificacao.nomeDaPlanta) +
+      linhaDeIdentificacao('Endereço', identificacao.endereco) +
+      linhaDeIdentificacao('Responsável técnico', identificacao.responsavelTecnico) +
+      linhaDeIdentificacao('Registro profissional', identificacao.registroProfissional) +
+      linhaDeIdentificacao('Data do cálculo', dataDoCalculo) +
+      '</dl>' +
+      '<div class="mm-resultado-principal"><span class="mm-numero-grande">' + formatarNumero(totalGeral) + '</span>' +
+      '<span>' + plural(totalGeral, 'brigadista', 'brigadistas') + ' no total' +
+      (turnos.length > 1 ? ', distribuídos em ' + turnos.length + ' turnos: ' + turnos.map(function (turno) {
+        return escaparHtml(turno.nomeDoTurno || turno.idDoTurno) + ' ' + formatarNumero(totaisPorTurno[turno.idDoTurno] || 0);
+      }).join(' · ') : '') + '</span></div>' +
+      '<p class="mm-aviso-versao">Primeira versão do memorial, gerada automaticamente pela calculadora. Os pontos marcados como <span class="mm-selo">Suposição</span> são interpretações adotadas onde a norma é omissa ou ambígua e devem ser conferidos pelo responsável técnico.</p>' +
+      '</header>');
+
+    // 1. Objetivo e base normativa
+    partes.push('<section><h2>1. Objetivo e base normativa</h2>' +
+      '<p>Este memorial demonstra o dimensionamento do número mínimo de brigadistas da edificação ou área de risco, conforme a Instrução Técnica nº 17/2025 – Brigada de incêndio, do Corpo de Bombeiros da Polícia Militar do Estado de São Paulo. ' +
+      'A quantidade de brigadistas é determinada por turno pela Tabela A.1, em função da população fixa, do grau de risco e da divisão de ocupação (item 4.1.1)' +
+      (possuiOcupacaoMista ? ', calculando-se cada divisão de ocupação separadamente (item 4.1.2)' : '') + '.</p></section>');
+
+    // 2. Dados de entrada
+    partes.push('<section><h2>2. Dados de entrada</h2>');
+    partes.push('<h3>2.1 Turnos de trabalho</h3><div class="mm-rolagem"><table><thead><tr><th>Turno</th><th>Horário</th><th class="mm-num">População fixa total</th></tr></thead><tbody>' +
+      turnos.map(function (turno) {
+        var populacaoDoTurno = 0;
+        percorrerCalculos(resultado, function (calculo) {
+          if (idDoTurnoDoCalculo(calculo) === turno.idDoTurno && ehNumero(calculo.populacaoFixa)) populacaoDoTurno += calculo.populacaoFixa;
+        });
+        return '<tr><td>' + escaparHtml(turno.nomeDoTurno || turno.idDoTurno) + '</td><td>' + escaparHtml(turno.horario || '—') + '</td><td class="mm-num">' + formatarNumero(populacaoDoTurno) + '</td></tr>';
+      }).join('') + '</tbody></table></div>');
+
+    partes.push('<h3>2.2 Edificações, divisões e população fixa</h3>');
+    edificacoes.forEach(function (edificacao, indiceEdificacao) {
+      var caracteristicas = [];
+      if (ehNumero(edificacao.alturaEmMetros)) caracteristicas.push('altura ' + formatarNumero(edificacao.alturaEmMetros) + ' m');
+      if (ehNumero(edificacao.areaConstruidaEmM2)) caracteristicas.push('área construída ' + formatarNumero(edificacao.areaConstruidaEmM2) + ' m²');
+      if (edificacao.possuiHidrantes === true) caracteristicas.push('possui hidrantes');
+      if (edificacao.possuiHidrantes === false) caracteristicas.push('não possui hidrantes');
+      if (edificacao.possuiRiscosEspeciais === true) caracteristicas.push('possui riscos especiais (nota geral "f")');
+      if (edificacao.possuiRiscosEspeciais === false) caracteristicas.push('sem riscos especiais');
+      partes.push('<div class="mm-bloco"><h4>Edificação ' + (indiceEdificacao + 1) + ' – ' + escaparHtml(edificacao.nomeDaEdificacao || 'sem nome') + '</h4>' +
+        (caracteristicas.length ? '<p class="mm-discreto">' + escaparHtml(caracteristicas.join(' · ')) + '</p>' : ''));
+      (edificacao.divisoes || []).forEach(function (divisao) {
+        partes.push('<p><strong>Divisão ' + escaparHtml(divisao.codigoDaDivisao || '—') + '</strong> – ' + escaparHtml(divisao.descricaoDaDivisao || '') +
+          ' · grau de risco <strong>' + escaparHtml(nomeDoGrauDeRisco(divisao.grauDeRisco)) + '</strong>' +
+          (Array.isArray(divisao.valoresDaTabela) ? ' · linha da Tabela A.1 (até 2/4/6/8/10): ' + divisao.valoresDaTabela.map(function (valor) { return formatarNumero(valor); }).join(' / ') : '') +
+          (ehNumero(divisao.lotacaoMaxima) ? ' · lotação ' + formatarNumero(divisao.lotacaoMaxima) + ' pessoas' : '') + '</p>');
+        partes.push('<div class="mm-rolagem"><table><thead><tr><th>Pavimento / setor</th>' + turnos.map(function (turno) {
+          return '<th class="mm-num">' + escaparHtml(turno.nomeDoTurno || turno.idDoTurno) + '</th>';
+        }).join('') + '</tr></thead><tbody>' + (divisao.pavimentos || []).map(function (pavimento) {
+          return '<tr><td>' + escaparHtml(pavimento.nomeDoPavimento || '—') + '</td>' + turnos.map(function (turno) {
+            var calculo = (pavimento.calculosPorTurno || []).filter(function (item) { return idDoTurnoDoCalculo(item) === turno.idDoTurno; })[0];
+            return '<td class="mm-num">' + (calculo ? formatarNumero(calculo.populacaoFixa) : '—') + '</td>';
+          }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div>');
+      });
+      partes.push('</div>');
+    });
+    partes.push('</section>');
+
+    // 3. Critério de cálculo
+    partes.push('<section><h2>3. Critério de cálculo</h2>' +
+      '<p>Para cada pavimento (ou setor) e para cada turno, o número de brigadistas é obtido da Tabela A.1. Até 10 pessoas, usa-se diretamente a coluna da faixa de população (até 2, 4, 6, 8 ou 10). Acima de 10 pessoas aplica-se a nota 5:</p>' +
+      '<p class="mm-formula">brigadistas = valor da coluna "até 10" + ⌈(população fixa − 10) ÷ divisor⌉<br><span>divisor: risco baixo = 20 · risco médio = 15 · risco alto = 10</span></p>' +
+      '<p>Nas divisões E-5, E-6, L-1, L-2 e L-3 o acréscimo acima de 10 pessoas é de 80% da população fixa excedente. Nos locais de reunião de público (F-2, F-3, F-5, F-6, F-7, F-8 e F-11) o número é definido pela lotação, conforme o item 4.11.2. ' +
+      'Os resultados dos pavimentos são somados por divisão, as divisões por edificação e os turnos para o total da planta.</p></section>');
+
+    // 4. Cálculo detalhado
+    partes.push('<section><h2>4. Cálculo detalhado</h2>');
+    edificacoes.forEach(function (edificacao, indiceEdificacao) {
+      partes.push('<div class="mm-bloco"><h3>4.' + (indiceEdificacao + 1) + ' Edificação ' + (indiceEdificacao + 1) + ' – ' + escaparHtml(edificacao.nomeDaEdificacao || 'sem nome') + '</h3>');
+      (edificacao.divisoes || []).forEach(function (divisao) {
+        if (divisao.codigoDaDivisao === 'C-2' && normalizarGrauDeRisco(divisao.grauDeRisco) === 'medio') registrarReferencia('Nota 1');
+        partes.push('<h4>Divisão ' + escaparHtml(divisao.codigoDaDivisao || '—') + ' – ' + escaparHtml(divisao.descricaoDaDivisao || '') + ' (risco ' + escaparHtml(nomeDoGrauDeRisco(divisao.grauDeRisco)) + ')</h4>');
+        var divisaoTemCalculos = (divisao.pavimentos || []).some(function (pavimento) { return (pavimento.calculosPorTurno || []).length > 0; });
+        if (!divisaoTemCalculos) {
+          var explicacaoSemCalculo;
+          if (divisao.tipoDeAcrescimo === 'isenta' || divisao.codigoDaDivisao === 'A-1') {
+            registrarReferencia('Tabela A.1');
+            explicacaoSemCalculo = 'Divisão ' + (divisao.codigoDaDivisao || '') + ' isenta de brigada de incêndio (Tabela A.1).';
+          } else if (divisao.codigoDaDivisao === 'M-1') {
+            registrarReferencia('IT 35');
+            explicacaoSemCalculo = 'Divisão M-1 (túnel): a brigada é dimensionada pela IT 35, fora do escopo deste memorial.';
+          } else if (divisao.codigoDaDivisao === 'M-6') {
+            registrarReferencia('Anexo G');
+            explicacaoSemCalculo = 'Divisão M-6 (terra selvagem): a brigada é dimensionada pelo Anexo G da IT 17.';
+          } else {
+            explicacaoSemCalculo = 'Nenhuma população informada para esta divisão.';
+          }
+          partes.push('<div class="mm-pavimento"><ul><li>' + escaparHtml(explicacaoSemCalculo) + '</li></ul></div>');
+        }
+        turnos.forEach(function (turno) {
+          var calculosDoTurno = [];
+          (divisao.pavimentos || []).forEach(function (pavimento) {
+            (pavimento.calculosPorTurno || []).forEach(function (calculo) {
+              if (idDoTurnoDoCalculo(calculo) === turno.idDoTurno) calculosDoTurno.push({ pavimento: pavimento, calculo: calculo });
+            });
+          });
+          if (!calculosDoTurno.length) return;
+          if (turnos.length > 1) partes.push('<p class="mm-turno">' + escaparHtml(turno.nomeDoTurno || turno.idDoTurno) + '</p>');
+          calculosDoTurno.forEach(function (item) {
+            var resultadoDosPassos = gerarPassosDoCalculo(item.calculo, divisao, registrarReferencia, registrarSuposicao);
+            partes.push('<div class="mm-pavimento"><p class="mm-nome-pavimento">' + escaparHtml(item.pavimento.nomeDoPavimento || 'Pavimento') +
+              ' <span class="mm-discreto">· população fixa ' + formatarNumero(item.calculo.populacaoFixa) + '</span></p><ul>' +
+              resultadoDosPassos.passos.map(function (passo) {
+                return '<li' + (passo.destaque ? ' class="mm-destaque"' : '') + '>' + escaparHtml(passo.texto) + (passo.suposicao ? ' <span class="mm-selo">Suposição</span>' : '') + '</li>';
+              }).join('') + '</ul>' +
+              (resultadoDosPassos.referencias.length ? '<p class="mm-refs">Base: ' + resultadoDosPassos.referencias.map(escaparHtml).join(' · ') + '</p>' : '') + '</div>');
+          });
+        });
+        var subtotais = subtotaisDaDivisao(divisao);
+        var quantidadeDePavimentos = (divisao.pavimentos || []).length;
+        partes.push('<p class="mm-subtotal">Subtotal da divisão ' + escaparHtml(divisao.codigoDaDivisao || '') + ': ' + turnos.map(function (turno) {
+          return (turnos.length > 1 ? escaparHtml(turno.nomeDoTurno || turno.idDoTurno) + ' = ' : '') + textoDeBrigadistas(subtotais[turno.idDoTurno] || 0);
+        }).join(' · ') + (quantidadeDePavimentos > 1 ? ' (soma de ' + quantidadeDePavimentos + ' pavimentos/setores)' : '') + '</p>');
+      });
+      partes.push('</div>');
+    });
+    partes.push('</section>');
+
+    // 5. Quadro-resumo
+    partes.push('<section><h2>5. Quadro-resumo</h2><div class="mm-rolagem"><table class="mm-resumo"><thead><tr><th>Edificação</th><th>Divisão</th><th>Pavimento / setor</th>' +
+      turnos.map(function (turno) { return '<th class="mm-num">' + escaparHtml(turno.nomeDoTurno || turno.idDoTurno) + '</th>'; }).join('') + '</tr></thead><tbody>');
+    edificacoes.forEach(function (edificacao) {
+      (edificacao.divisoes || []).forEach(function (divisao) {
+        (divisao.pavimentos || []).forEach(function (pavimento) {
+          partes.push('<tr><td>' + escaparHtml(edificacao.nomeDaEdificacao || '—') + '</td><td>' + escaparHtml(divisao.codigoDaDivisao || '—') + '</td><td>' + escaparHtml(pavimento.nomeDoPavimento || '—') + '</td>' +
+            turnos.map(function (turno) {
+              var calculo = (pavimento.calculosPorTurno || []).filter(function (item) { return idDoTurnoDoCalculo(item) === turno.idDoTurno; })[0];
+              return '<td class="mm-num">' + (calculo ? formatarNumero(calculo.brigadistas) : '—') + '</td>';
+            }).join('') + '</tr>');
+        });
+      });
+    });
+    partes.push('</tbody><tfoot><tr><th colspan="3">Total por turno</th>' + turnos.map(function (turno) {
+      return '<th class="mm-num">' + formatarNumero(totaisPorTurno[turno.idDoTurno] || 0) + '</th>';
+    }).join('') + '</tr><tr class="mm-total"><th colspan="3">Total geral da planta</th><th class="mm-num" colspan="' + turnos.length + '">' + textoDeBrigadistas(totalGeral) + '</th></tr></tfoot></table></div></section>');
+
+    // 6. Níveis de treinamento
+    var distribuicao = Array.isArray(resultado.distribuicaoPorNivel) ? resultado.distribuicaoPorNivel : [];
+    if (distribuicao.length) {
+      registrarReferencia('Tabela B.2');
+      var somaDeHoras = 0;
+      partes.push('<section><h2>6. Níveis de treinamento e carga horária</h2><div class="mm-rolagem"><table><thead><tr><th>Turno</th><th class="mm-num">Básico</th><th class="mm-num">Intermediário</th><th class="mm-num">Avançado</th><th>Justificativa</th></tr></thead><tbody>' +
+        distribuicao.map(function (linha) {
+          (linha.referencias || []).forEach(registrarReferencia);
+          if ((linha.referencias || []).map(normalizarCodigoDeReferencia).indexOf('Nota 8') >= 0 && (linha.intermediario || 0) > 0) registrarSuposicao('nota8');
+          somaDeHoras += (linha.basico || 0) * 4 + (linha.intermediario || 0) * 8 + (linha.avancado || 0) * 24;
+          return '<tr><td>' + escaparHtml(nomeDoTurno(turnos, linha.idDoTurno)) + '</td><td class="mm-num">' + formatarNumero(linha.basico || 0) + '</td><td class="mm-num">' +
+            formatarNumero(linha.intermediario || 0) + '</td><td class="mm-num">' + formatarNumero(linha.avancado || 0) + '</td><td>' + escaparHtml(linha.justificativa || '') +
+            ((linha.referencias || []).length ? ' <span class="mm-discreto">(' + linha.referencias.map(escaparHtml).join(', ') + ')</span>' : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<h3>Carga horária mínima (Tabela B.2)</h3><div class="mm-rolagem"><table><thead><tr><th>Nível</th><th class="mm-num">Teórica incêndio</th><th class="mm-num">Prática incêndio</th><th>Primeiros socorros</th><th class="mm-num">Total</th></tr></thead><tbody>' +
+        Object.keys(cargaHorariaPorNivel).map(function (chave) {
+          var nivel = cargaHorariaPorNivel[chave];
+          return '<tr><td>' + nivel.nome + '</td><td class="mm-num">' + nivel.teoricaIncendio + ' h</td><td class="mm-num">' + nivel.praticaIncendio + ' h</td><td>' + nivel.primeirosSocorros + '</td><td class="mm-num">' + nivel.totalDeHoras + ' h</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<p>Carga horária total estimada para a formação de toda a brigada: <strong>' + formatarNumero(somaDeHoras) + ' horas-aluno</strong> (soma de brigadistas × carga mínima do nível). Turmas de no máximo 30 alunos (item 4.4.9).</p></section>');
+      registrarReferencia('4.4.9');
+    }
+
+    // 7. Suposições
+    var suposicoesInformadas = Array.isArray(resultado.suposicoes) ? resultado.suposicoes : [];
+    var listaDeSuposicoes = suposicoesInformadas.map(function (suposicao) { return { codigo: suposicao.codigo, texto: suposicao.texto }; });
+    chavesDeSuposicoesAutomaticas.forEach(function (chave) {
+      var jaInformada = listaDeSuposicoes.some(function (suposicao) { return suposicao.codigo === chave; });
+      if (!jaInformada) listaDeSuposicoes.push({ codigo: chave, texto: suposicoesPadrao[chave] });
+    });
+    var numeroDaSecao = distribuicao.length ? 7 : 6;
+    partes.push('<section><h2>' + numeroDaSecao + '. Suposições e interpretações adotadas</h2>' +
+      (listaDeSuposicoes.length ? '<ol class="mm-suposicoes">' + listaDeSuposicoes.map(function (suposicao) {
+        return '<li><span class="mm-selo">Suposição</span> ' + escaparHtml(suposicao.texto) + '</li>';
+      }).join('') + '</ol>' : '<p>Nenhuma suposição além da aplicação literal da norma.</p>') +
+      '<p class="mm-discreto">O grau de risco de cada divisão foi informado pelo usuário. A IT 17 não define o grau de risco; ele deve ser verificado conforme a regulamentação de segurança contra incêndio aplicável (carga de incêndio da edificação).</p></section>');
+    numeroDaSecao++;
+
+    // 8. Avisos de conformidade
+    var avisos = (Array.isArray(resultado.avisos) ? resultado.avisos.slice() : []);
+    avisos.push('Prever afastamentos, férias e a natureza do trabalho ao definir o número de brigadistas (nota geral "a").');
+    avisos.push('Distribuir os brigadistas por toda a edificação ou área de risco, posicionados estrategicamente (item 4.1.3).');
+    avisos.push('Realizar a atualização da brigada a cada 12 meses (item 4.4.1.4.2) e renovar o atestado quando 50% dos membros mudarem (item 4.4.1.4.1).');
+    avisos.push('Aprovação com aproveitamento mínimo de 70% (item 4.4.2); a parte teórica pode ser feita em EAD (item 4.4.1.1).');
+    avisos.push('Bombeiros civis credenciados podem compor a brigada (nota geral "c").');
+    ['Nota geral a', '4.1.3', '4.4.1.4.2', '4.4.1.4.1', '4.4.2', '4.4.1.1', 'Nota geral c'].forEach(registrarReferencia);
+    var algumaComRiscoEspecial = edificacoes.some(function (edificacao) { return edificacao.possuiRiscosEspeciais === true; });
+    if (algumaComRiscoEspecial) {
+      avisos.push('Há riscos especiais: a brigada deve ter formação no nível intermediário, no mínimo (nota geral "f"). Quem manuseia produtos perigosos deve receber o módulo 22 da Tabela B.1 (item 4.10.1.3).');
+      registrarReferencia('Nota geral f'); registrarReferencia('4.10.1.3');
+    }
+    var algumaSemHidrantes = edificacoes.some(function (edificacao) { return edificacao.possuiHidrantes === false; });
+    if (algumaSemHidrantes) { avisos.push('Edificação sem hidrantes pode optar pelo nível básico de combate a incêndio (nota geral "e").'); registrarReferencia('Nota geral e'); }
+    var algumaAteDozeMetros = edificacoes.some(function (edificacao) { return ehNumero(edificacao.alturaEmMetros) && edificacao.alturaEmMetros <= 12; });
+    var algumIntermediario = distribuicao.some(function (linha) { return (linha.intermediario || 0) > 0; });
+    if (algumaAteDozeMetros && algumIntermediario) { avisos.push('Edificação com até 12 m de altura e exigência de intermediário pode optar pelo nível básico de combate a incêndio (nota 4).'); registrarReferencia('Nota 4'); }
+    var algumaTermoDeCompromisso = edificacoes.some(function (edificacao) {
+      return (edificacao.divisoes || []).some(function (divisao) { return ['F-3', 'F-5', 'F-6', 'F-11'].indexOf(divisao.codigoDaDivisao) >= 0; });
+    });
+    if (algumaTermoDeCompromisso) { avisos.push('Divisões F-3, F-5, F-6 e F-11 podem apresentar o Termo de Compromisso do Anexo H no lugar do Atestado de Brigada para o AVCB (item 4.11.7).'); registrarReferencia('4.11.7'); }
+    partes.push('<section><h2>' + numeroDaSecao + '. Avisos de conformidade</h2><ul class="mm-avisos">' + avisos.map(function (aviso) { return '<li>' + escaparHtml(aviso) + '</li>'; }).join('') + '</ul></section>');
+    numeroDaSecao++;
+
+    // 9. Referências normativas (texto integral)
+    (resultado.referenciasAplicadas || []).forEach(function (referencia) { registrarReferencia(referencia.codigo); });
+    var referenciasOrdenadas = referenciasUsadas.slice().sort(function (primeira, segunda) {
+      var posicaoPrimeira = ordemDasReferencias.indexOf(primeira); var posicaoSegunda = ordemDasReferencias.indexOf(segunda);
+      return (posicaoPrimeira < 0 ? 999 : posicaoPrimeira) - (posicaoSegunda < 0 ? 999 : posicaoSegunda);
+    });
+    partes.push('<section><h2>' + numeroDaSecao + '. Itens e notas da IT 17/2025 aplicados</h2><dl class="mm-referencias">' +
+      referenciasOrdenadas.map(function (codigo) {
+        var verbete = catalogoDaNorma[codigo];
+        var resumoInformado = (resultado.referenciasAplicadas || []).filter(function (referencia) { return referencia.codigo === codigo; })[0];
+        return '<dt>' + escaparHtml(verbete ? verbete.titulo : codigo) + '</dt><dd>' + escaparHtml(verbete ? verbete.texto : (resumoInformado && resumoInformado.resumo) || '') + '</dd>';
+      }).join('') + '</dl></section>');
+
+    // Assinatura
+    partes.push('<footer class="mm-assinatura"><div class="mm-linha-assinatura"></div><p>' + escaparHtml(identificacao.responsavelTecnico || 'Responsável técnico') + '</p>' +
+      '<p class="mm-discreto">' + escaparHtml(identificacao.registroProfissional || 'Registro profissional') + ' · ' + escaparHtml(dataDoCalculo) + '</p></footer>');
+
+    return '<article class="memorial-it17">' + partes.join('') + '</article>';
+  }
+
+  function linhaDeIdentificacao(rotulo, valor) {
+    return '<div><dt>' + escaparHtml(rotulo) + '</dt><dd>' + (valor ? escaparHtml(valor) : '<span class="mm-preencher">a preencher</span>') + '</dd></div>';
+  }
+
+  // ------------------------------------------------------------------
+  // 5. Estilos (tela e impressão), escopados em .memorial-it17
+  // ------------------------------------------------------------------
+  var estilosDoMemorial = [
+    '.memorial-it17{--mm-papel:#fff;--mm-tinta:#14181f;--mm-suave:#5a6270;--mm-linha:#d5d9e0;--mm-realce:#b3261e;--mm-fundo-realce:#fdf1ef;--mm-fundo-tabela:#f4f6f9;',
+    'background:var(--mm-papel);color:var(--mm-tinta);font:15px/1.55 "Source Sans 3","Segoe UI",system-ui,sans-serif;max-width:820px;margin:0 auto;padding:clamp(20px,5vw,56px);box-shadow:0 1px 3px rgba(0,0,0,.12);color-scheme:light}',
+    '.memorial-it17 *{box-sizing:border-box;min-width:0}',
+    '.memorial-it17 h1{font:700 clamp(24px,4vw,32px)/1.1 "Source Serif 4",Georgia,serif;margin:6px 0 18px;letter-spacing:-.01em}',
+    '.memorial-it17 h2{font:700 19px/1.25 "Source Serif 4",Georgia,serif;margin:30px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--mm-tinta)}',
+    '.memorial-it17 h3{font-size:16px;margin:20px 0 8px}',
+    '.memorial-it17 h4{font-size:15px;margin:16px 0 6px}',
+    '.memorial-it17 p{margin:6px 0}',
+    '.memorial-it17 .mm-orgao{font-size:13px;color:var(--mm-suave);margin:0}',
+    '.memorial-it17 .mm-identificacao{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 24px;margin:0 0 16px}',
+    '.memorial-it17 .mm-identificacao div{border-bottom:1px solid var(--mm-linha);padding:4px 0}',
+    '.memorial-it17 .mm-identificacao dt{font-size:13px;color:var(--mm-suave)}',
+    '.memorial-it17 .mm-identificacao dd{margin:0;font-weight:600}',
+    '.memorial-it17 .mm-preencher{color:var(--mm-suave);font-weight:400;font-style:italic}',
+    '.memorial-it17 .mm-resultado-principal{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border:2px solid var(--mm-tinta);padding:12px 16px;margin:12px 0}',
+    '.memorial-it17 .mm-numero-grande{font:700 44px/1 "Source Serif 4",Georgia,serif;font-variant-numeric:tabular-nums}',
+    '.memorial-it17 .mm-aviso-versao{font-size:13px;color:var(--mm-suave)}',
+    '.memorial-it17 .mm-selo{display:inline-block;font-size:11px;font-weight:700;line-height:1;padding:3px 6px;border-radius:3px;background:var(--mm-fundo-realce);color:var(--mm-realce);border:1px solid var(--mm-realce);vertical-align:1px;white-space:nowrap}',
+    '.memorial-it17 .mm-rolagem{overflow-x:auto;margin:8px 0}',
+    '.memorial-it17 table{border-collapse:collapse;width:100%;font-size:14px}',
+    '.memorial-it17 th,.memorial-it17 td{border:1px solid var(--mm-linha);padding:6px 8px;text-align:left;vertical-align:top}',
+    '.memorial-it17 thead th{background:var(--mm-fundo-tabela);font-weight:600}',
+    '.memorial-it17 tfoot th{background:var(--mm-fundo-tabela)}',
+    '.memorial-it17 .mm-total th{font-size:15px;border-top:2px solid var(--mm-tinta)}',
+    '.memorial-it17 .mm-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}',
+    '.memorial-it17 .mm-discreto{color:var(--mm-suave);font-size:13px}',
+    '.memorial-it17 .mm-bloco{margin:10px 0 16px}',
+    '.memorial-it17 .mm-turno{font-weight:700;margin:14px 0 4px;text-decoration:underline;text-underline-offset:3px}',
+    '.memorial-it17 .mm-pavimento{border-left:3px solid var(--mm-linha);padding:2px 0 2px 12px;margin:8px 0;break-inside:avoid}',
+    '.memorial-it17 .mm-nome-pavimento{font-weight:600;margin:0}',
+    '.memorial-it17 .mm-pavimento ul{margin:4px 0;padding-left:18px}',
+    '.memorial-it17 .mm-pavimento li{margin:2px 0}',
+    '.memorial-it17 .mm-destaque{font-weight:700}',
+    '.memorial-it17 .mm-refs{font-size:12.5px;color:var(--mm-suave);margin:2px 0 0}',
+    '.memorial-it17 .mm-subtotal{font-weight:700;background:var(--mm-fundo-tabela);padding:6px 10px;margin:10px 0}',
+    '.memorial-it17 .mm-formula{font-family:ui-monospace,Consolas,monospace;font-size:14px;background:var(--mm-fundo-tabela);padding:10px 12px;overflow-wrap:anywhere}',
+    '.memorial-it17 .mm-formula span{color:var(--mm-suave)}',
+    '.memorial-it17 .mm-suposicoes li,.memorial-it17 .mm-avisos li{margin:6px 0}',
+    '.memorial-it17 .mm-referencias dt{font-weight:700;margin-top:10px}',
+    '.memorial-it17 .mm-referencias dd{margin:2px 0 0;font-size:14px}',
+    '.memorial-it17 .mm-assinatura{margin-top:56px;text-align:center;break-inside:avoid}',
+    '.memorial-it17 .mm-linha-assinatura{width:min(320px,80%);margin:0 auto 6px;border-top:1px solid var(--mm-tinta)}',
+    '.memorial-it17 .mm-assinatura p{margin:2px 0}',
+    '@media print{@page{size:A4;margin:18mm 16mm}',
+    'body{background:#fff!important}',
+    '.memorial-it17{box-shadow:none;max-width:none;padding:0;font-size:11pt}',
+    '.memorial-it17 h2{break-after:avoid}.memorial-it17 h3,.memorial-it17 h4{break-after:avoid}',
+    '.memorial-it17 tr{break-inside:avoid}.memorial-it17 .mm-rolagem{overflow:visible}',
+    '.memorial-it17 thead th,.memorial-it17 tfoot th,.memorial-it17 .mm-subtotal,.memorial-it17 .mm-formula,.memorial-it17 .mm-selo{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'
+  ].join('\n');
+
+  // ------------------------------------------------------------------
+  // 6. API pública
+  // ------------------------------------------------------------------
+  function garantirEstilosNaPagina() {
+    if (typeof document === 'undefined' || document.getElementById('estilos-memorial-it17')) return;
+    var elementoDeEstilo = document.createElement('style');
+    elementoDeEstilo.id = 'estilos-memorial-it17';
+    elementoDeEstilo.textContent = estilosDoMemorial;
+    document.head.appendChild(elementoDeEstilo);
+  }
+
+  function gerarMemorialDeCalculo(resultadoDoDimensionamento, elementoDestino) {
+    var htmlDoMemorial = gerarHtmlDoMemorial(resultadoDoDimensionamento);
+    if (elementoDestino) {
+      garantirEstilosNaPagina();
+      elementoDestino.innerHTML = htmlDoMemorial; // todos os valores vindos do resultado passam por escaparHtml
+    }
+    return htmlDoMemorial;
+  }
+
+  function gerarDocumentoCompletoDoMemorial(resultadoDoDimensionamento) {
+    var resultado = resultadoDoDimensionamento || {};
+    var nomeDaPlanta = (resultado.identificacao && resultado.identificacao.nomeDaPlanta) || 'brigada de incêndio';
+    return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>Memorial de cálculo – ' + escaparHtml(nomeDaPlanta) + '</title>' +
+      '<style>body{margin:0;padding:24px 12px;background:#e9ecf1}' + estilosDoMemorial + '</style></head><body>' +
+      gerarHtmlDoMemorial(resultado) + '</body></html>';
+  }
+
+  var api = {
+    gerarMemorialDeCalculo: gerarMemorialDeCalculo,
+    gerarHtmlDoMemorial: gerarHtmlDoMemorial,
+    gerarDocumentoCompletoDoMemorial: gerarDocumentoCompletoDoMemorial,
+    estilosDoMemorial: estilosDoMemorial,
+    catalogoDaNorma: catalogoDaNorma,
+    suposicoesPadrao: suposicoesPadrao,
+    totalGeralDoResultado: totalGeralDoResultado,
+    totaisPorTurnoDoResultado: totaisPorTurnoDoResultado
+  };
+  escopoGlobal.MemorialIT17 = api;
+  escopoGlobal.gerarMemorialDeCalculo = gerarMemorialDeCalculo;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+{
+/* ======================= DADOS DA NORMA ======================= */
+const LIMITES_DAS_FAIXAS = [2, 4, 6, 8, 10];
+const DIVISOR_DA_NOTA_5 = { 'Baixo': 20, 'Médio': 15, 'Alto': 10, 'Não definido': 10 };
+const CARGA_HORARIA_POR_NIVEL = { basico: 4, intermediario: 8, avancado: 24 };
+const NOME_DO_NIVEL = { basico: 'Básico', intermediario: 'Intermediário', avancado: 'Avançado' };
+const linhaDaTabela = (faixas, nivel, tipoDeAcrescimo = 'nota5') => ({ faixas, nivel, tipoDeAcrescimo });
+const B = 'Básico', I = 'Intermediário', A = 'Avançado', N8 = 'nota8', N1 = 'nota1';
+const PEQUENA = [1, 2, 2, 2, 2], MEDIA = [1, 2, 3, 4, 4];
+
+const TABELA_A1 = [
+  { codigo: 'A-1', grupo: 'A – Residencial', descricao: 'Habitação unifamiliar', tipo: 'isenta', riscos: { Baixo: linhaDaTabela(null, 'Isento', 'isenta') } },
+  { codigo: 'A-2', grupo: 'A – Residencial', descricao: 'Habitação multifamiliar', tipo: 'a2', riscos: { Baixo: linhaDaTabela(null, B, 'a2') } },
+  { codigo: 'A-3', grupo: 'A – Residencial', descricao: 'Habitação coletiva', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(MEDIA, B) } },
+  { codigo: 'B-1', grupo: 'B – Serviço de hospedagem', descricao: 'Hotel e assemelhado', tipo: 'tabela', riscos: { 'Médio': linhaDaTabela(MEDIA, N8) } },
+  { codigo: 'B-2', grupo: 'B – Serviço de hospedagem', descricao: 'Hotel residencial', tipo: 'tabela', riscos: { 'Médio': linhaDaTabela(MEDIA, N8) } },
+  { codigo: 'C-1', grupo: 'C – Comercial', descricao: 'Comércio', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B) } },
+  { codigo: 'C-2', grupo: 'C – Comercial', descricao: 'Comércio', tipo: 'tabela', riscos: { 'Médio': linhaDaTabela(MEDIA, N1), Alto: linhaDaTabela([2, 2, 3, 4, 5], N8) } },
+  { codigo: 'C-3', grupo: 'C – Comercial', descricao: 'Shopping centers', tipo: 'tabela', riscos: { 'Médio': linhaDaTabela([2, 4, 5, 6, 8], N8) } },
+  { codigo: 'D-1', grupo: 'D – Serviço profissional', descricao: 'Serviço profissional ou condução de negócios', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B), 'Médio': linhaDaTabela(MEDIA, N8) } },
+  { codigo: 'D-2', grupo: 'D – Serviço profissional', descricao: 'Agência bancária', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(MEDIA, B) } },
+  { codigo: 'D-3', grupo: 'D – Serviço profissional', descricao: 'Serviço de reparação (exceto G-4)', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B), 'Médio': linhaDaTabela(MEDIA, N8) } },
+  { codigo: 'D-4', grupo: 'D – Serviço profissional', descricao: 'Laboratório', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B), 'Médio': linhaDaTabela([2, 3, 4, 5, 6], N8) } },
+  { codigo: 'E-1', grupo: 'E – Educacional e cultura física', descricao: 'Escola em geral', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(MEDIA, B) } },
+  { codigo: 'E-2', grupo: 'E – Educacional e cultura física', descricao: 'Escola especial', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B) } },
+  { codigo: 'E-3', grupo: 'E – Educacional e cultura física', descricao: 'Espaço para cultura física', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B) } },
+  { codigo: 'E-4', grupo: 'E – Educacional e cultura física', descricao: 'Centro de treinamento profissional', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(MEDIA, B) } },
+  { codigo: 'E-5', grupo: 'E – Educacional e cultura física', descricao: 'Pré-escola', tipo: 'tabela', riscos: { Baixo: linhaDaTabela([2, 4, 6, 8, 8], B, 'oitentaPorCento') } },
+  { codigo: 'E-6', grupo: 'E – Educacional e cultura física', descricao: 'Escola para portadores de deficiências', tipo: 'tabela', riscos: { Baixo: linhaDaTabela([2, 4, 6, 6, 8], B, 'oitentaPorCento') } },
+  { codigo: 'F-1', grupo: 'F – Local de reunião de público', descricao: 'Local onde há objeto de valor inestimável', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(MEDIA, B), Alto: linhaDaTabela([2, 2, 3, 4, 5], N8) } },
+  { codigo: 'F-2', grupo: 'F – Local de reunião de público', descricao: 'Local religioso e velório', tipo: 'publico', riscos: { Baixo: linhaDaTabela(null, B, 'publico4112') } },
+  { codigo: 'F-3', grupo: 'F – Local de reunião de público', descricao: 'Centro esportivo e de exibição', tipo: 'publico', riscos: { Baixo: linhaDaTabela(null, B, 'publico4112') } },
+  { codigo: 'F-4', grupo: 'F – Local de reunião de público', descricao: 'Estação e terminal de passageiro', tipo: 'tabela', riscos: { Baixo: linhaDaTabela([2, 3, 4, 5, 6], B) } },
+  { codigo: 'F-5', grupo: 'F – Local de reunião de público', descricao: 'Artes cênicas e auditório', tipo: 'publico', riscos: { 'Médio': linhaDaTabela(null, N8, 'publico4112') } },
+  { codigo: 'F-6', grupo: 'F – Local de reunião de público', descricao: 'Clube social e salão de festa', tipo: 'publico', riscos: { 'Médio': linhaDaTabela(null, N8, 'publico4112') } },
+  { codigo: 'F-7', grupo: 'F – Local de reunião de público', descricao: 'Instalação temporária', tipo: 'publico', riscos: { 'Médio': linhaDaTabela(null, B, 'publico4112') } },
+  { codigo: 'F-8', grupo: 'F – Local de reunião de público', descricao: 'Local para refeição', tipo: 'publico', riscos: { Baixo: linhaDaTabela(null, B, 'publico4112') } },
+  { codigo: 'F-9', grupo: 'F – Local de reunião de público', descricao: 'Recreação pública', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B) } },
+  { codigo: 'F-10', grupo: 'F – Local de reunião de público', descricao: 'Exposição de objetos e animais', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, N8) } },
+  { codigo: 'F-11', grupo: 'F – Local de reunião de público', descricao: 'Boate', tipo: 'publico', riscos: { 'Médio': linhaDaTabela(null, I, 'publico4112') } },
+  ...[['G-1', 'Garagem sem acesso de público e sem abastecimento', PEQUENA], ['G-2', 'Garagem com acesso de público e sem abastecimento', MEDIA], ['G-3', 'Local dotado de abastecimento de combustível', MEDIA], ['G-4', 'Serviço de conservação, manutenção e reparos', PEQUENA], ['G-5', 'Hangares', MEDIA], ['G-6', 'Marinas, iates-clubes e garagens náuticas', MEDIA]]
+    .map(([codigo, descricao, faixas]) => ({ codigo, grupo: 'G – Serviço automotivo', descricao, tipo: 'tabela', riscos: { Baixo: linhaDaTabela(faixas, B) } })),
+  { codigo: 'H-1', grupo: 'H – Serviço de saúde e institucional', descricao: 'Hospital veterinário e assemelhados', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B) } },
+  { codigo: 'H-2', grupo: 'H – Serviço de saúde e institucional', descricao: 'Pessoas que requerem cuidados especiais', tipo: 'tabela', riscos: { 'Médio': linhaDaTabela([2, 4, 5, 6, 8], N8) } },
+  { codigo: 'H-3', grupo: 'H – Serviço de saúde e institucional', descricao: 'Hospital e assemelhado', tipo: 'tabela', riscos: { Baixo: linhaDaTabela([2, 3, 4, 5, 6], N8) } },
+  { codigo: 'H-4', grupo: 'H – Serviço de saúde e institucional', descricao: 'Repartição pública, forças armadas e policiais', tipo: 'tabela', riscos: { 'Médio': linhaDaTabela(MEDIA, B) } },
+  { codigo: 'H-5', grupo: 'H – Serviço de saúde e institucional', descricao: 'Local onde a liberdade das pessoas sofre restrições', tipo: 'tabela', riscos: { Baixo: linhaDaTabela([2, 4, 5, 6, 8], B) } },
+  { codigo: 'H-6', grupo: 'H – Serviço de saúde e institucional', descricao: 'Clínica e consultório médico e odontológico', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B) } },
+  ...['I-1', 'I-2', 'I-3'].map(codigo => ({ codigo, grupo: 'I – Indústria', descricao: 'Indústria', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B), 'Médio': linhaDaTabela([2, 4, 4, 5, 6], I), Alto: linhaDaTabela([2, 4, 5, 7, 8], A) } })),
+  { codigo: 'J-1', grupo: 'J – Depósito', descricao: 'Depósito de material incombustível', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B) } },
+  ...['J-2', 'J-3', 'J-4'].map(codigo => ({ codigo, grupo: 'J – Depósito', descricao: 'Depósito', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B), 'Médio': linhaDaTabela(MEDIA, I), Alto: linhaDaTabela([2, 4, 5, 6, 8], A) } })),
+  { codigo: 'K-1', grupo: 'K – Energia', descricao: 'Central de transmissão e distribuição de energia', tipo: 'tabela', riscos: { Alto: linhaDaTabela([2, 4, 5, 6, 8], A) } },
+  ...[['L-1', 'Comércio de explosivos'], ['L-2', 'Indústria de explosivos'], ['L-3', 'Depósito de explosivos']].map(([codigo, descricao]) => ({ codigo, grupo: 'L – Explosivos', descricao, tipo: 'tabela', riscos: { Alto: linhaDaTabela([2, 4, 5, 6, 8], A, 'oitentaPorCento') } })),
+  { codigo: 'M-1', grupo: 'M – Especial', descricao: 'Túnel', tipo: 'normaExterna', riscos: { 'Não definido': linhaDaTabela(null, 'Ver IT 35', 'normaExterna') } },
+  { codigo: 'M-2', grupo: 'M – Especial', descricao: 'Líquidos ou gases inflamáveis ou combustíveis', tipo: 'tabela', riscos: { Alto: linhaDaTabela([2, 4, 6, 8, 10], A) } },
+  { codigo: 'M-3', grupo: 'M – Especial', descricao: 'Central de comunicação e energia', tipo: 'tabela', riscos: { 'Não definido': linhaDaTabela([2, 4, 6, 8, 10], A) } },
+  { codigo: 'M-4', grupo: 'M – Especial', descricao: 'Propriedade em transformação', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B) } },
+  { codigo: 'M-5', grupo: 'M – Especial', descricao: 'Silos', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B), 'Médio': linhaDaTabela(MEDIA, I), Alto: linhaDaTabela([2, 2, 3, 4, 5], A) } },
+  { codigo: 'M-6', grupo: 'M – Especial', descricao: 'Terra selvagem', tipo: 'anexoG', riscos: { 'Não definido': linhaDaTabela(null, 'Florestal (Anexo G)', 'normaExterna') } },
+  { codigo: 'M-7', grupo: 'M – Especial', descricao: 'Pátio de contêineres', tipo: 'tabela', riscos: { Baixo: linhaDaTabela(PEQUENA, B), 'Médio': linhaDaTabela([2, 3, 4, 5, 6], I), Alto: linhaDaTabela([2, 4, 5, 7, 8], A) } }
+];
+const DIVISAO_POR_CODIGO = Object.fromEntries(TABELA_A1.map(divisao => [divisao.codigo, divisao]));
+
+const SUPOSICOES = [
+  { codigo: 'S1', texto: 'Cálculo por pavimento como padrão (Tabela A.1 e Exemplo C). O modo "somar pavimentos" reproduz o Exemplo D, que soma a população do shopping inteiro.' },
+  { codigo: 'S2', texto: 'Frações sempre arredondadas para cima, inclusive no acréscimo de 80% (E-5, E-6, L-1 a L-3) e no 50% da nota 6.' },
+  { codigo: 'S3', texto: 'A-2: 80% dos funcionários do turno mais 1 brigadista por pavimento, somados (não "o maior dos dois").' },
+  { codigo: 'S4', texto: 'Item 4.11.2: os limites exatos ficam na faixa de baixo ("até 1.000" = 5). Acima de 10.000, parte de 20 brigadistas e soma 1 a cada grupo de até 500 pessoas excedentes.' },
+  { codigo: 'S5', texto: 'Nota 8: o limite de 20 brigadistas é avaliado por turno e por divisão. Acima de 20, intermediários = 4 + 1 a cada grupo de até 20 que exceder os 20 primeiros.' },
+  { codigo: 'S6', texto: 'Nota 1 (C-2 médio): área igual a 5.000 m² ou não informada é tratada como "acima de 5.000 m²".' },
+  { codigo: 'S7', texto: 'M-3 não tem grau de risco na tabela: o acréscimo usa o divisor de risco alto (10), coerente com o nível avançado exigido.' },
+  { codigo: 'S8', texto: 'Nota geral e (sem hidrantes) e nota 4 (até 12 m) só rebaixam o nível intermediário para básico, e só quando a opção estiver marcada. A nota f (riscos especiais) prevalece sobre elas.' },
+  { codigo: 'S9', texto: 'Nota 6 (B-1/B-2): quando os funcionários não estão distribuídos por pavimento, o número de brigadistas é 50% do total de funcionários do turno.' },
+  { codigo: 'S10', texto: 'M-6: uma equipe florestal mínima (1 líder + 6) por turno com atividade. A carga horária é a do Anexo G, não a da Tabela B.2.' },
+  { codigo: 'S11', texto: 'O total geral é a soma de todos os turnos (Exemplo A: 15 + 9 = 24). Afastamentos e férias (nota geral a) não têm margem numérica e não são somados.' },
+  { codigo: 'S12', texto: 'Organograma (Anexo E): coordenador geral, substituto e chefes aparecem como posições próprias, além dos brigadistas calculados, como no Exemplo 1 (coordenador + líder + 3 brigadistas para 4 brigadistas). Chefes por turno quando há mais de um turno com brigada (Exemplo 4); senão, por edificação (Exemplo 3). Cada pavimento ou setor com brigada vira um líder com a sua equipe.' }
+];
+const RESUMO_DAS_REFERENCIAS = {
+  'Tabela A.1': 'Composição mínima por pavimento, conforme divisão e grau de risco.',
+  'Nota 1': 'C-2: abaixo de 5.000 m² todos no básico; acima, 4 por turno no intermediário.',
+  'Nota 2': 'A-3: população abaixo de 18 e acima de 60 anos não conta.',
+  'Nota 3': 'B-2: só os funcionários entram no cálculo.',
+  'Nota 4': 'Até 12 m de altura, o intermediário pode optar pelo básico.',
+  'Nota 5': 'Acima de 10 pessoas: +1 a cada grupo de até 20 (baixo), 15 (médio) ou 10 (alto).',
+  'Nota 6': 'B-1/B-2 sem funcionários distribuídos: 50% do total de funcionários.',
+  'Nota 7': 'M-2: o maior entre a tabela e a necessidade do cenário.',
+  'Nota 8': 'Até 20 brigadistas no básico; acima, 4 por turno no intermediário + 1 a cada 20.',
+  'Nota geral b': 'Cada turno é calculado com a sua população fixa.',
+  'Nota geral e': 'Sem hidrantes, pode optar pelo básico.',
+  'Nota geral f': 'Riscos especiais exigem formação intermediária.',
+  'Acréscimo de 80%': 'Acima de 10 pessoas, 80% da população excedente.',
+  'Item 4.11.2': 'Locais de público: 5, 10, 15 ou 20 brigadistas pela lotação, +1 a cada 500 acima de 10.000.',
+  'Item 4.11.3': 'F-3, F-5, F-6 e F-7 podem usar ingressos à venda como lotação.',
+  'Item 4.11.7': 'F-3, F-5, F-6 e F-11 podem apresentar o Termo de Compromisso (Anexo H).',
+  'IT 35': 'Túneis seguem a IT 35.',
+  'Anexo G': 'Brigada florestal: equipe mínima de 1 líder e 6 brigadistas.'
+};
+
+/* ======================= MOTOR DE CÁLCULO ======================= */
+const numero = valor => { const convertido = Number(valor); return Number.isFinite(convertido) && convertido > 0 ? convertido : 0; };
+
+function calcularPelaTabelaA1(linha, grauDeRisco, populacaoConsiderada) {
+  const referencias = ['Tabela A.1'];
+  if (populacaoConsiderada <= 0) return { valorDaTabela: 0, faixaDaTabela: null, excedente: 0, divisorOuPercentual: null, acrescimo: 0, brigadistas: 0, referencias, explicacao: 'sem população fixa, nenhum brigadista' };
+  if (populacaoConsiderada <= 10) {
+    const indiceDaFaixa = LIMITES_DAS_FAIXAS.findIndex(limite => populacaoConsiderada <= limite);
+    const valorDaTabela = linha.faixas[indiceDaFaixa];
+    return { valorDaTabela, faixaDaTabela: `até ${LIMITES_DAS_FAIXAS[indiceDaFaixa]}`, excedente: 0, divisorOuPercentual: null, acrescimo: 0, brigadistas: valorDaTabela, referencias, explicacao: `faixa até ${LIMITES_DAS_FAIXAS[indiceDaFaixa]} = ${valorDaTabela}` };
+  }
+  const valorDaTabela = linha.faixas[4];
+  const excedente = populacaoConsiderada - 10;
+  if (linha.tipoDeAcrescimo === 'oitentaPorCento') {
+    const acrescimo = Math.ceil(excedente * 0.8 - 1e-9);
+    return { valorDaTabela, faixaDaTabela: 'até 10', excedente, divisorOuPercentual: '80%', acrescimo, brigadistas: valorDaTabela + acrescimo, referencias: [...referencias, 'Acréscimo de 80%'], explicacao: `até 10 = ${valorDaTabela}; 80% × ${excedente} = ${formatar(excedente * 0.8)} → ${acrescimo}` };
+  }
+  const divisor = DIVISOR_DA_NOTA_5[grauDeRisco];
+  const acrescimo = Math.ceil(excedente / divisor);
+  return { valorDaTabela, faixaDaTabela: 'até 10', excedente, divisorOuPercentual: divisor, acrescimo, brigadistas: valorDaTabela + acrescimo, referencias: [...referencias, 'Nota 5'], explicacao: `até 10 = ${valorDaTabela}; ${excedente} ÷ ${divisor} = ${formatar(excedente / divisor)} → ${acrescimo}` };
+}
+
+function calcularLocalDePublico(lotacao) {
+  const referencias = ['Item 4.11.2'];
+  if (lotacao <= 0) return { brigadistas: 0, referencias, explicacao: 'sem lotação informada neste turno' };
+  if (lotacao <= 1000) return { brigadistas: 5, referencias, explicacao: 'lotação até 1.000 → 5' };
+  if (lotacao <= 2500) return { brigadistas: 10, referencias, explicacao: 'lotação de 1.000 a 2.500 → 10' };
+  if (lotacao <= 5000) return { brigadistas: 15, referencias, explicacao: 'lotação de 2.500 a 5.000 → 15' };
+  if (lotacao <= 10000) return { brigadistas: 20, referencias, explicacao: 'lotação de 5.000 a 10.000 → 20' };
+  const acrescimo = Math.ceil((lotacao - 10000) / 500);
+  return { brigadistas: 20 + acrescimo, excedente: lotacao - 10000, divisorOuPercentual: 500, acrescimo, referencias, explicacao: `20 + ⌈${formatar(lotacao - 10000)} ÷ 500⌉ = 20 + ${acrescimo}` };
+}
+
+function distribuirPorNivel(nivelDaTabela, totalDoTurno, cartao, aplicarOpcoesDeReducao) {
+  const distribuicao = { basico: 0, intermediario: 0, avancado: 0 };
+  const referencias = [];
+  if (totalDoTurno <= 0) return { ...distribuicao, referencias, regra: '' };
+  let regra = '';
+  if (nivelDaTabela === N8) {
+    referencias.push('Nota 8');
+    if (totalDoTurno <= 20) { distribuicao.basico = totalDoTurno; regra = 'até 20 brigadistas: todos no básico'; }
+    else {
+      distribuicao.intermediario = Math.min(totalDoTurno, 4 + Math.ceil((totalDoTurno - 20) / 20));
+      distribuicao.basico = totalDoTurno - distribuicao.intermediario;
+      regra = `acima de 20: ${distribuicao.intermediario} no intermediário, o resto no básico`;
+    }
+  } else if (nivelDaTabela === N1) {
+    referencias.push('Nota 1');
+    const area = numero(cartao.areaConstruidaEmM2);
+    if (area > 0 && area < 5000) { distribuicao.basico = totalDoTurno; regra = 'área abaixo de 5.000 m²: todos no básico'; }
+    else { distribuicao.intermediario = Math.min(4, totalDoTurno); distribuicao.basico = totalDoTurno - distribuicao.intermediario; regra = `área ${area ? 'acima de' : 'não informada, tratada como acima de'} 5.000 m²: ${distribuicao.intermediario} no intermediário`; }
+  } else if (nivelDaTabela === I) { distribuicao.intermediario = totalDoTurno; regra = 'Tabela A.1: intermediário'; }
+  else if (nivelDaTabela === A) { distribuicao.avancado = totalDoTurno; regra = 'Tabela A.1: avançado'; }
+  else { distribuicao.basico = totalDoTurno; regra = 'Tabela A.1: básico'; }
+
+  if (cartao.possuiRiscosEspeciais) {
+    if (distribuicao.basico > 0) { distribuicao.intermediario += distribuicao.basico; distribuicao.basico = 0; regra += '; riscos especiais elevam o básico ao intermediário'; }
+    referencias.push('Nota geral f');
+  } else if (aplicarOpcoesDeReducao && distribuicao.intermediario > 0) {
+    const altura = numero(cartao.alturaEmMetros);
+    if (altura > 0 && altura <= 12) { distribuicao.basico += distribuicao.intermediario; distribuicao.intermediario = 0; referencias.push('Nota 4'); regra += '; altura até 12 m, opção pelo básico'; }
+    else if (!cartao.possuiHidrantes) { distribuicao.basico += distribuicao.intermediario; distribuicao.intermediario = 0; referencias.push('Nota geral e'); regra += '; sem hidrantes, opção pelo básico'; }
+  }
+  return { ...distribuicao, referencias, regra };
+}
+
+function dimensionar(estadoAtual) {
+  const turnos = estadoAtual.turnos.map(turno => ({ idDoTurno: turno.id, nomeDoTurno: turno.nome || 'Turno' }));
+  const totaisPorTurno = Object.fromEntries(turnos.map(turno => [turno.idDoTurno, 0]));
+  const niveisPorTurno = Object.fromEntries(turnos.map(turno => [turno.idDoTurno, { idDoTurno: turno.idDoTurno, basico: 0, intermediario: 0, avancado: 0, referencias: new Set() }]));
+  const referenciasUsadas = new Set(['Tabela A.1']);
+  const avisos = [];
+  const edificacoesPorNome = new Map();
+
+  for (const cartao of estadoAtual.divisoes) {
+    const divisaoDaNorma = DIVISAO_POR_CODIGO[cartao.codigo];
+    const grauDeRisco = divisaoDaNorma.riscos[cartao.grauDeRisco] ? cartao.grauDeRisco : Object.keys(divisaoDaNorma.riscos)[0];
+    const linha = divisaoDaNorma.riscos[grauDeRisco];
+    const nomeDaEdificacao = (cartao.nomeDaEdificacao || '').trim() || 'Edificação sem nome';
+    const pavimentosCalculados = [];
+    const subtotaisPorTurno = Object.fromEntries(turnos.map(turno => [turno.idDoTurno, 0]));
+    const rotulo = `${nomeDaEdificacao} (${divisaoDaNorma.codigo})`;
+    let tipoDeAcrescimo = linha.tipoDeAcrescimo;
+    const usaNota6 = (divisaoDaNorma.codigo === 'B-1' || divisaoDaNorma.codigo === 'B-2') && cartao.funcionariosNaoDistribuidos;
+
+    if (divisaoDaNorma.tipo === 'isenta') {
+      avisos.push(`${rotulo}: a divisão A-1 é isenta de brigada.`);
+    } else if (divisaoDaNorma.tipo === 'normaExterna') {
+      avisos.push(`${rotulo}: túneis são dimensionados pela IT 35, fora desta calculadora.`); referenciasUsadas.add('IT 35');
+    } else if (divisaoDaNorma.tipo === 'anexoG') {
+      const calculosPorTurno = turnos.map(turno => {
+        const comAtividade = numero(cartao.populacaoEspecialPorTurno?.[turno.idDoTurno]) > 0;
+        return { idDoTurno: turno.idDoTurno, populacaoFixa: numero(cartao.populacaoEspecialPorTurno?.[turno.idDoTurno]), populacaoConsiderada: null, valorDaTabela: null, faixaDaTabela: null, excedente: null, divisorOuPercentual: null, acrescimo: null, brigadistas: comAtividade ? 7 : 0, referencias: ['Anexo G'], explicacao: comAtividade ? 'equipe florestal mínima: 1 líder + 6 brigadistas' : 'turno sem atividade' };
+      });
+      pavimentosCalculados.push({ nomeDoPavimento: 'Área inteira', calculosPorTurno });
+      referenciasUsadas.add('Anexo G');
+      avisos.push(`${rotulo}: a brigada florestal segue o Anexo G (curso específico, Tabela G.1).`);
+    } else if (divisaoDaNorma.tipo === 'publico') {
+      const calculosPorTurno = turnos.map(turno => {
+        const lotacao = numero(cartao.populacaoEspecialPorTurno?.[turno.idDoTurno]);
+        const calculo = calcularLocalDePublico(lotacao);
+        return { idDoTurno: turno.idDoTurno, populacaoFixa: lotacao, populacaoConsiderada: lotacao, valorDaTabela: null, faixaDaTabela: null, excedente: calculo.excedente ?? null, divisorOuPercentual: calculo.divisorOuPercentual ?? null, acrescimo: calculo.acrescimo ?? null, brigadistas: calculo.brigadistas, referencias: calculo.referencias, explicacao: calculo.explicacao };
+      });
+      pavimentosCalculados.push({ nomeDoPavimento: 'Evento (lotação máxima)', calculosPorTurno });
+      if (calculosPorTurno.every(calculo => calculo.populacaoFixa === 0)) avisos.push(`${rotulo}: informe a lotação máxima de pelo menos um turno. Sem ela, o item 4.11.2 não gera brigadistas.`);
+      referenciasUsadas.add('Item 4.11.2');
+      if (['F-3', 'F-5', 'F-6', 'F-7'].includes(divisaoDaNorma.codigo)) { avisos.push(`${rotulo}: a lotação pode ser a quantidade de ingressos à venda (item 4.11.3), afixada na entrada.`); referenciasUsadas.add('Item 4.11.3'); }
+      if (['F-3', 'F-5', 'F-6', 'F-11'].includes(divisaoDaNorma.codigo)) { avisos.push(`${rotulo}: o responsável técnico pode apresentar o Termo de Compromisso do Anexo H no lugar do Atestado (item 4.11.7).`); referenciasUsadas.add('Item 4.11.7'); }
+      avisos.push(`${rotulo}: é permitido contratar brigadistas ou bombeiros civis no lugar dos funcionários do evento (item 4.11.1).`);
+    } else if (divisaoDaNorma.tipo === 'a2') {
+      const quantidadeDePavimentos = numero(cartao.quantidadeDePavimentos);
+      const calculosPorTurno = turnos.map(turno => {
+        const funcionarios = numero(cartao.populacaoEspecialPorTurno?.[turno.idDoTurno]);
+        const parteDosFuncionarios = Math.ceil(funcionarios * 0.8 - 1e-9);
+        const brigadistas = funcionarios > 0 ? parteDosFuncionarios + quantidadeDePavimentos : 0;
+        return { idDoTurno: turno.idDoTurno, populacaoFixa: funcionarios, populacaoConsiderada: funcionarios, valorDaTabela: null, faixaDaTabela: null, excedente: null, divisorOuPercentual: '80%', acrescimo: quantidadeDePavimentos, brigadistas, referencias: ['Tabela A.1'], explicacao: funcionarios > 0 ? `80% × ${funcionarios} funcionários = ${parteDosFuncionarios} + ${quantidadeDePavimentos} pavimento(s)` : 'turno sem funcionários' };
+      });
+      pavimentosCalculados.push({ nomeDoPavimento: 'Edificação inteira', calculosPorTurno });
+    } else if (usaNota6) {
+      const calculosPorTurno = turnos.map(turno => {
+        const funcionarios = numero(cartao.populacaoEspecialPorTurno?.[turno.idDoTurno]);
+        const brigadistas = Math.ceil(funcionarios * 0.5 - 1e-9);
+        return { idDoTurno: turno.idDoTurno, populacaoFixa: funcionarios, populacaoConsiderada: funcionarios, valorDaTabela: null, faixaDaTabela: null, excedente: null, divisorOuPercentual: '50%', acrescimo: null, brigadistas, referencias: ['Nota 6'], explicacao: `50% × ${funcionarios} funcionários = ${brigadistas}` };
+      });
+      tipoDeAcrescimo = 'nota6';
+      pavimentosCalculados.push({ nomeDoPavimento: 'Edificação inteira (funcionários não distribuídos)', calculosPorTurno });
+      referenciasUsadas.add('Nota 6');
+    } else {
+      const pavimentosParaCalcular = cartao.modoDeCalculo === 'somado'
+        ? [{ nome: `Todos os pavimentos/setores somados (${cartao.pavimentos.length})`, populacaoPorTurno: Object.fromEntries(turnos.map(turno => [turno.idDoTurno, cartao.pavimentos.reduce((soma, pavimento) => soma + numero(pavimento.populacaoPorTurno[turno.idDoTurno]), 0)])) }]
+        : cartao.pavimentos;
+      for (const pavimento of pavimentosParaCalcular) {
+        const calculosPorTurno = turnos.map(turno => {
+          const populacaoFixa = numero(pavimento.populacaoPorTurno[turno.idDoTurno]);
+          const calculo = calcularPelaTabelaA1(linha, grauDeRisco, populacaoFixa);
+          calculo.referencias.forEach(referencia => referenciasUsadas.add(referencia));
+          return { idDoTurno: turno.idDoTurno, populacaoFixa, populacaoConsiderada: populacaoFixa, ...calculo };
+        });
+        pavimentosCalculados.push({ nomeDoPavimento: pavimento.nome || 'Pavimento', calculosPorTurno });
+      }
+      if (divisaoDaNorma.codigo === 'A-3') referenciasUsadas.add('Nota 2');
+      if (divisaoDaNorma.codigo === 'B-2') referenciasUsadas.add('Nota 3');
+      if (divisaoDaNorma.codigo === 'M-3') avisos.push(`${rotulo}: M-3 não tem grau de risco na tabela; o acréscimo usou o divisor de risco alto (suposição S7).`);
+      if (cartao.modoDeCalculo === 'somado') avisos.push(`${rotulo}: população de todos os pavimentos somada, como no Exemplo D. O padrão da tabela é por pavimento.`);
+      if (divisaoDaNorma.codigo === 'M-2') {
+        referenciasUsadas.add('Nota 7');
+        const necessidadeDoCenario = numero(cartao.necessidadeDoCenarioM2);
+        const calculosDeAjuste = turnos.map(turno => {
+          const somaDaTabela = pavimentosCalculados.reduce((soma, pavimento) => soma + pavimento.calculosPorTurno.find(calculo => calculo.idDoTurno === turno.idDoTurno).brigadistas, 0);
+          const diferenca = Math.max(0, necessidadeDoCenario - somaDaTabela);
+          return { idDoTurno: turno.idDoTurno, populacaoFixa: null, populacaoConsiderada: null, valorDaTabela: null, faixaDaTabela: null, excedente: null, divisorOuPercentual: null, acrescimo: diferenca, brigadistas: diferenca, referencias: ['Nota 7'], explicacao: diferenca ? `cenário pede ${necessidadeDoCenario}, tabela dá ${somaDaTabela}: +${diferenca}` : `tabela (${somaDaTabela}) já atende o cenário (${necessidadeDoCenario || 'não informado'})` };
+        });
+        if (necessidadeDoCenario > 0) pavimentosCalculados.push({ nomeDoPavimento: 'Ajuste pelo cenário de combate (nota 7)', calculosPorTurno: calculosDeAjuste });
+      }
+    }
+
+    const distribuicaoDaDivisao = [];
+    for (const turno of turnos) {
+      subtotaisPorTurno[turno.idDoTurno] = pavimentosCalculados.reduce((soma, pavimento) => soma + pavimento.calculosPorTurno.find(calculo => calculo.idDoTurno === turno.idDoTurno).brigadistas, 0);
+      totaisPorTurno[turno.idDoTurno] += subtotaisPorTurno[turno.idDoTurno];
+      const nivelDaTabela = divisaoDaNorma.tipo === 'anexoG' ? B : linha.nivel;
+      const distribuicao = distribuirPorNivel(nivelDaTabela, subtotaisPorTurno[turno.idDoTurno], cartao, estadoAtual.aplicarOpcoesDeReducao);
+      distribuicaoDaDivisao.push({ idDoTurno: turno.idDoTurno, ...distribuicao });
+      const acumulado = niveisPorTurno[turno.idDoTurno];
+      acumulado.basico += distribuicao.basico; acumulado.intermediario += distribuicao.intermediario; acumulado.avancado += distribuicao.avancado;
+      distribuicao.referencias.forEach(referencia => { acumulado.referencias.add(referencia); referenciasUsadas.add(referencia); });
+      pavimentosCalculados.forEach(pavimento => { const calculo = pavimento.calculosPorTurno.find(item => item.idDoTurno === turno.idDoTurno); if (calculo.populacaoConsiderada > 0 && calculo.brigadistas > calculo.populacaoConsiderada && divisaoDaNorma.tipo === 'tabela') avisos.push(`${rotulo}, ${pavimento.nomeDoPavimento}, ${turno.nomeDoTurno}: a tabela pede ${calculo.brigadistas} brigadistas para ${calculo.populacaoConsiderada} pessoas. Complete com brigadistas de outros setores ou bombeiros civis (nota geral c).`); });
+    }
+    if (divisaoDaNorma.codigo === 'C-2' && grauDeRisco === 'Médio' && !numero(cartao.areaConstruidaEmM2)) avisos.push(`${rotulo}: informe a área construída para aplicar a nota 1. Sem ela, a calculadora assume mais de 5.000 m².`);
+    if (cartao.possuiRiscosEspeciais) avisos.push(`${rotulo}: com produtos perigosos, todos os que os manuseiam fazem o módulo 22, presencial (item 4.10.1.3).`);
+
+    if (!edificacoesPorNome.has(nomeDaEdificacao)) edificacoesPorNome.set(nomeDaEdificacao, { nomeDaEdificacao, alturaEmMetros: numero(cartao.alturaEmMetros) || null, possuiHidrantes: !!cartao.possuiHidrantes, possuiRiscosEspeciais: !!cartao.possuiRiscosEspeciais, areaConstruidaEmM2: numero(cartao.areaConstruidaEmM2) || null, divisoes: [] });
+    edificacoesPorNome.get(nomeDaEdificacao).divisoes.push({ idDoCartao: cartao.id, codigoDaDivisao: divisaoDaNorma.codigo, descricaoDaDivisao: divisaoDaNorma.descricao, grauDeRisco, tipoDeAcrescimo, nivelDaTabela: linha.nivel, pavimentos: pavimentosCalculados, subtotaisPorTurno, distribuicaoPorNivel: distribuicaoDaDivisao });
+  }
+
+  const totalGeral = Object.values(totaisPorTurno).reduce((soma, valor) => soma + valor, 0);
+  referenciasUsadas.add('Nota geral b');
+  return {
+    norma: 'IT 17/2025 – Brigada de Incêndio (CBPMESP)',
+    identificacao: { nomeDaPlanta: estadoAtual.nomeDaPlanta || '', endereco: estadoAtual.endereco || '', responsavelTecnico: estadoAtual.responsavelTecnico || '', dataDoCalculo: new Date().toISOString().slice(0, 10) },
+    turnos, edificacoes: [...edificacoesPorNome.values()], totaisPorTurno, totalGeral,
+    distribuicaoPorNivel: Object.values(niveisPorTurno).map(item => ({ ...item, referencias: [...item.referencias] })),
+    referenciasAplicadas: [...referenciasUsadas].map(codigo => ({ codigo, resumo: RESUMO_DAS_REFERENCIAS[codigo] || '' })),
+    suposicoes: SUPOSICOES,
+    avisos: [...new Set(avisos)]
+  };
+}
+
+/* ======================= ESTADO E EXEMPLOS ======================= */
+let contadorDeIds = 0;
+const novoId = prefixo => `${prefixo}${Date.now().toString(36)}${(contadorDeIds++).toString(36)}`;
+const criarCartao = (dados = {}) => ({ id: novoId('div'), nomeDaEdificacao: 'Edificação 1', codigo: 'D-1', grauDeRisco: 'Baixo', modoDeCalculo: 'porPavimento', alturaEmMetros: '', possuiHidrantes: true, possuiRiscosEspeciais: false, areaConstruidaEmM2: '', funcionariosNaoDistribuidos: false, necessidadeDoCenarioM2: '', quantidadeDePavimentos: '', populacaoEspecialPorTurno: {}, pavimentos: [{ id: novoId('pav'), nome: 'Térreo', populacaoPorTurno: {} }], ...dados });
+const pavimento = (nome, populacaoPorTurno) => ({ id: novoId('pav'), nome, populacaoPorTurno });
+
+const EXEMPLOS = {
+  A: { titulo: 'A', resultadoEsperado: 24, montar: () => ({ nomeDaPlanta: 'Exemplo A – Indústria com 2 turnos', turnos: [{ id: 't1', nome: 'Diurno' }, { id: 't2', nome: 'Noturno' }], divisoes: [criarCartao({ nomeDaEdificacao: 'Indústria', codigo: 'I-3', grauDeRisco: 'Alto', pavimentos: [pavimento('Setor único', { t1: 80, t2: 20 })] })] }) },
+  B: { titulo: 'B', resultadoEsperado: 3, montar: () => ({ nomeDaPlanta: 'Exemplo B – Escritório', turnos: [{ id: 't1', nome: 'Comercial' }], divisoes: [criarCartao({ nomeDaEdificacao: 'Escritório', codigo: 'D-1', grauDeRisco: 'Baixo', pavimentos: [pavimento('Setor único', { t1: 25 })] })] }) },
+  C: { titulo: 'C', resultadoEsperado: 34, montar: () => ({ nomeDaPlanta: 'Exemplo C – Escritório e indústria', turnos: [{ id: 't1', nome: 'Comercial' }], divisoes: [criarCartao({ nomeDaEdificacao: 'Escritórios', codigo: 'D-1', grauDeRisco: 'Médio', pavimentos: [pavimento('1º pavimento', { t1: 19 }), pavimento('2º pavimento', { t1: 19 }), pavimento('3º pavimento', { t1: 19 })] }), criarCartao({ nomeDaEdificacao: 'Indústria', codigo: 'I-3', grauDeRisco: 'Alto', pavimentos: [pavimento('Setor único', { t1: 116 })] })] }) },
+  D: { titulo: 'D', resultadoEsperado: 32, montar: () => ({ nomeDaPlanta: 'Exemplo D – Shopping center', turnos: [{ id: 't1', nome: 'Único' }], divisoes: [criarCartao({ nomeDaEdificacao: 'Shopping', codigo: 'C-3', grauDeRisco: 'Médio', modoDeCalculo: 'somado', pavimentos: [pavimento('Administração', { t1: 47 }), pavimento('Lojas (32 × 10 pessoas)', { t1: 320 })] })] }) },
+  E: { titulo: 'E', resultadoEsperado: 24, montar: () => ({ nomeDaPlanta: 'Exemplo E – Creche', turnos: [{ id: 't1', nome: 'Diurno' }], divisoes: [criarCartao({ nomeDaEdificacao: 'Creche', codigo: 'E-5', grauDeRisco: 'Baixo', pavimentos: [pavimento('Setor único', { t1: 30 })] })] }) }
+};
+const estadoDoExemplo = letra => ({ endereco: '', responsavelTecnico: '', aplicarOpcoesDeReducao: false, exemploCarregado: letra, ...EXEMPLOS[letra].montar() });
+
+const CHAVE_DE_ARMAZENAMENTO = 'dimensionadorBrigadaIT17';
+let estado;
+try { estado = JSON.parse(localStorage.getItem(CHAVE_DE_ARMAZENAMENTO)); } catch (erro) { estado = null; }
+if (!estado || !Array.isArray(estado.divisoes) || !Array.isArray(estado.turnos)) estado = { nomeDaPlanta: '', endereco: '', responsavelTecnico: '', aplicarOpcoesDeReducao: false, exemploCarregado: null, turnos: [{ id: novoId('t'), nome: 'Diurno' }], divisoes: [criarCartao()] };
+estado.exemploCarregado = null;
+estado = window.claude?.hot?.data?.estado || estado;
+window.claude?.hot?.snapshot?.(() => ({ estado }));
+const salvar = () => { try { localStorage.setItem(CHAVE_DE_ARMAZENAMENTO, JSON.stringify(estado)); return true; } catch (erro) { return false; } };
+
+/* ======================= INTERFACE ======================= */
+const escapar = texto => String(texto ?? '').replace(/[&<>"']/g, caractere => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[caractere]));
+function formatar(valor) { return Number(valor).toLocaleString('pt-BR', { maximumFractionDigits: 2 }); }
+const $ = id => document.getElementById(id);
+
+function opcoesDeDivisao(codigoSelecionado) {
+  const grupos = [...new Set(TABELA_A1.map(divisao => divisao.grupo))];
+  return grupos.map(grupo => `<optgroup label="${escapar(grupo)}">${TABELA_A1.filter(divisao => divisao.grupo === grupo).map(divisao => `<option value="${divisao.codigo}" ${divisao.codigo === codigoSelecionado ? 'selected' : ''}>${divisao.codigo} · ${escapar(divisao.descricao)}</option>`).join('')}</optgroup>`).join('');
+}
+
+function htmlDaGradeDePopulacao(cartao, divisaoDaNorma) {
+  const cabecalhoDosTurnos = estado.turnos.map(turno => `<th>${escapar(turno.nome || 'Turno')}</th>`).join('');
+  const usaNota6 = (cartao.codigo === 'B-1' || cartao.codigo === 'B-2') && cartao.funcionariosNaoDistribuidos;
+  if (divisaoDaNorma.tipo === 'isenta') return '<p class="nota">A-1 (habitação unifamiliar) é isenta de brigada.</p>';
+  if (divisaoDaNorma.tipo === 'normaExterna') return '<p class="alerta">Túneis (M-1) são dimensionados pela IT 35. Esta divisão não entra na soma.</p>';
+  if (divisaoDaNorma.tipo !== 'tabela' || usaNota6) {
+    const rotulos = { publico: ['Lotação máxima', 'pessoas previstas no local (item 4.11.2); deixe 0 no turno sem público'], a2: ['Funcionários da edificação', 'por turno'], anexoG: ['Pessoas em atividade', 'qualquer valor acima de 0 gera uma equipe de 7'] };
+    const [rotulo, explicacao] = usaNota6 ? ['Funcionários totais', 'nota 6: brigada = 50% deste total'] : rotulos[divisaoDaNorma.tipo];
+    const celulas = estado.turnos.map(turno => `<td><input type="number" min="0" inputmode="numeric" aria-label="${escapar(rotulo)} – ${escapar(turno.nome)}" data-campo="populacaoEspecial" data-cartao="${cartao.id}" data-turno="${turno.id}" value="${escapar(cartao.populacaoEspecialPorTurno[turno.id] ?? '')}"></td>`).join('');
+    return `<div class="grade"><table><thead><tr><th></th>${cabecalhoDosTurnos}</tr></thead><tbody><tr><td><b>${rotulo}</b><br><small class="nota" style="margin:0">${explicacao}</small></td>${celulas}</tr></tbody></table></div>`;
+  }
+  const linhas = cartao.pavimentos.map(pavimentoAtual => `<tr><td><input type="text" aria-label="Nome do pavimento" data-campo="nomeDoPavimento" data-cartao="${cartao.id}" data-pavimento="${pavimentoAtual.id}" value="${escapar(pavimentoAtual.nome)}"></td>${estado.turnos.map(turno => `<td><input type="number" min="0" inputmode="numeric" aria-label="População fixa – ${escapar(pavimentoAtual.nome)} – ${escapar(turno.nome)}" data-campo="populacaoDoPavimento" data-cartao="${cartao.id}" data-pavimento="${pavimentoAtual.id}" data-turno="${turno.id}" value="${escapar(pavimentoAtual.populacaoPorTurno[turno.id] ?? '')}"></td>`).join('')}<td>${cartao.pavimentos.length > 1 ? `<button class="botaoRemover" data-acao="removerPavimento" data-cartao="${cartao.id}" data-pavimento="${pavimentoAtual.id}" aria-label="Remover pavimento">✕</button>` : ''}</td></tr>`).join('');
+  const dica = cartao.codigo === 'A-3' ? '<p class="nota">Nota 2: não conte quem tem menos de 18 ou mais de 60 anos.</p>' : cartao.codigo === 'B-2' ? '<p class="nota">Nota 3: informe só os funcionários da edificação.</p>' : '';
+  return `<div class="grade"><table><thead><tr><th>Pavimento, compartimento ou setor</th>${cabecalhoDosTurnos}<th></th></tr></thead><tbody>${linhas}</tbody></table></div>
+    <div class="linhaCampos" style="margin-top:8px"><button class="botao" data-acao="adicionarPavimento" data-cartao="${cartao.id}">+ Pavimento</button>
+    <label class="campo">Forma de cálculo<select data-campo="modoDeCalculo" data-cartao="${cartao.id}"><option value="porPavimento" ${cartao.modoDeCalculo !== 'somado' ? 'selected' : ''}>Por pavimento (padrão da tabela)</option><option value="somado" ${cartao.modoDeCalculo === 'somado' ? 'selected' : ''}>Somar pavimentos (como Exemplo D)</option></select></label></div>${dica}`;
+}
+
+function renderizarEntradas() {
+  $('nomeDaPlanta').value = estado.nomeDaPlanta || '';
+  $('endereco').value = estado.endereco || '';
+  $('responsavelTecnico').value = estado.responsavelTecnico || '';
+  $('aplicarOpcoesDeReducao').checked = !!estado.aplicarOpcoesDeReducao;
+  $('listaTurnos').innerHTML = estado.turnos.map(turno => `<span class="turno"><input type="text" aria-label="Nome do turno" data-campo="nomeDoTurno" data-turno="${turno.id}" value="${escapar(turno.nome)}">${estado.turnos.length > 1 ? `<button class="botaoRemover" data-acao="removerTurno" data-turno="${turno.id}" aria-label="Remover turno">✕</button>` : ''}</span>`).join('') + '<button class="botao" data-acao="adicionarTurno">+ Turno</button>';
+  $('listaDivisoes').innerHTML = estado.divisoes.map(cartao => {
+    const divisaoDaNorma = DIVISAO_POR_CODIGO[cartao.codigo];
+    const riscosPossiveis = Object.keys(divisaoDaNorma.riscos);
+    if (!divisaoDaNorma.riscos[cartao.grauDeRisco]) cartao.grauDeRisco = riscosPossiveis[0];
+    const campoDeRisco = riscosPossiveis.length > 1
+      ? `<label class="campo">Grau de risco<select data-campo="grauDeRisco" data-cartao="${cartao.id}">${riscosPossiveis.map(risco => `<option ${risco === cartao.grauDeRisco ? 'selected' : ''}>${risco}</option>`).join('')}</select></label>`
+      : `<label class="campo">Grau de risco<input type="text" value="${riscosPossiveis[0] === 'Não definido' ? 'Não definido na tabela' : riscosPossiveis[0] + ' (fixo)'}" disabled style="width:12em"></label>`;
+    const camposCondicionais = [
+      cartao.codigo === 'C-2' && cartao.grauDeRisco === 'Médio' ? `<label class="campo">Área construída <small>nota 1</small><input type="number" min="0" data-campo="areaConstruidaEmM2" data-cartao="${cartao.id}" value="${escapar(cartao.areaConstruidaEmM2)}" placeholder="m²"></label>` : '',
+      cartao.codigo === 'M-2' ? `<label class="campo">Necessidade do cenário <small>nota 7, brigadistas por turno</small><input type="number" min="0" data-campo="necessidadeDoCenarioM2" data-cartao="${cartao.id}" value="${escapar(cartao.necessidadeDoCenarioM2)}"></label>` : '',
+      cartao.codigo === 'A-2' ? `<label class="campo">Pavimentos <small>1 brigadista por pavimento</small><input type="number" min="0" data-campo="quantidadeDePavimentos" data-cartao="${cartao.id}" value="${escapar(cartao.quantidadeDePavimentos)}"></label>` : '',
+      cartao.codigo === 'B-1' || cartao.codigo === 'B-2' ? `<label class="marcador"><input type="checkbox" data-campo="funcionariosNaoDistribuidos" data-cartao="${cartao.id}" ${cartao.funcionariosNaoDistribuidos ? 'checked' : ''}> Funcionários não distribuídos por pavimento (nota 6)</label>` : ''
+    ].join('');
+    return `<article class="painel" data-cartao-id="${cartao.id}">
+      <div class="cabecalhoCartao"><span class="etiquetaDivisao">${cartao.codigo}</span><input type="text" aria-label="Nome da edificação" data-campo="nomeDaEdificacao" data-cartao="${cartao.id}" value="${escapar(cartao.nomeDaEdificacao)}">${estado.divisoes.length > 1 ? `<button class="botaoRemover" data-acao="removerDivisao" data-cartao="${cartao.id}">Remover</button>` : ''}</div>
+      <div class="linhaCampos">
+        <label class="campo" style="flex:1 1 16em">Divisão de ocupação<select data-campo="codigo" data-cartao="${cartao.id}">${opcoesDeDivisao(cartao.codigo)}</select></label>
+        ${campoDeRisco}
+        <label class="campo">Altura <small>nota 4</small><input type="number" min="0" step="0.1" data-campo="alturaEmMetros" data-cartao="${cartao.id}" value="${escapar(cartao.alturaEmMetros)}" placeholder="m"></label>
+        ${camposCondicionais}
+      </div>
+      <div class="linhaCampos">
+        <label class="marcador"><input type="checkbox" data-campo="possuiHidrantes" data-cartao="${cartao.id}" ${cartao.possuiHidrantes ? 'checked' : ''}> Possui hidrantes</label>
+        <label class="marcador"><input type="checkbox" data-campo="possuiRiscosEspeciais" data-cartao="${cartao.id}" ${cartao.possuiRiscosEspeciais ? 'checked' : ''}> Riscos especiais (caldeira, central elétrica, produtos perigosos, espaço confinado)</label>
+      </div>
+      ${htmlDaGradeDePopulacao(cartao, divisaoDaNorma)}
+    </article>`;
+  }).join('');
+}
+
+const iconesDeFiguras = (quantidade, nivel) => Array.from({ length: quantidade }, () => `<svg class="fig-${nivel}" aria-hidden="true"><use href="#iconeBrigadista"/></svg>`).join('');
+const plural = (quantidade, singular, pluralizado) => quantidade === 1 ? singular : pluralizado;
+
+function renderizarResultado() {
+  const resultado = dimensionar(estado);
+  window.ultimoResultadoDoDimensionamento = resultado;
+  const nomeDoTurno = Object.fromEntries(resultado.turnos.map(turno => [turno.idDoTurno, turno.nomeDoTurno]));
+  const totaisPorNivel = resultado.distribuicaoPorNivel.reduce((soma, item) => ({ basico: soma.basico + item.basico, intermediario: soma.intermediario + item.intermediario, avancado: soma.avancado + item.avancado }), { basico: 0, intermediario: 0, avancado: 0 });
+  const exemplo = estado.exemploCarregado && EXEMPLOS[estado.exemploCarregado];
+  const conferenciaDoExemplo = exemplo ? `<p class="nota" style="margin:0 0 8px">Exemplo ${exemplo.titulo} da IT 17: a norma chega a <b>${exemplo.resultadoEsperado}</b>. ${resultado.totalGeral === exemplo.resultadoEsperado ? 'O cálculo confere.' : 'Os dados foram alterados desde que o exemplo foi carregado.'}</p>` : '';
+  const linhasDosTurnos = resultado.distribuicaoPorNivel.map(item => {
+    const total = resultado.totaisPorTurno[item.idDoTurno];
+    return `<div class="linhaTurno"><header><span>${escapar(nomeDoTurno[item.idDoTurno])}</span><b>${total}</b></header><div class="figuras" role="img" aria-label="${total} brigadistas: ${item.basico} básico, ${item.intermediario} intermediário, ${item.avancado} avançado">${iconesDeFiguras(item.avancado, 'avancado')}${iconesDeFiguras(item.intermediario, 'intermediario')}${iconesDeFiguras(item.basico, 'basico')}${total === 0 ? '<span class="nota" style="margin:0">Nenhum brigadista neste turno</span>' : ''}</div></div>`;
+  }).join('');
+  const legenda = ['avancado', 'intermediario', 'basico'].map(nivel => `<i style="background:var(--${nivel})"></i><span>${NOME_DO_NIVEL[nivel]}</span><span class="num">${totaisPorNivel[nivel]}</span><span class="carga">${CARGA_HORARIA_POR_NIVEL[nivel]} h cada</span>`).join('');
+  const quantidadeDeTurnosAtivos = resultado.turnos.filter(turno => resultado.totaisPorTurno[turno.idDoTurno] > 0).length;
+  const quantidadeDeEdificacoes = resultado.edificacoes.length;
+  const pavimentosComBrigada = resultado.edificacoes.flatMap(edificacao => edificacao.divisoes.flatMap(divisao => divisao.pavimentos.flatMap(pavimentoAtual => pavimentoAtual.calculosPorTurno.filter(calculo => calculo.brigadistas > 0)))).length;
+  const horasDeFormacao = totaisPorNivel.basico * 4 + totaisPorNivel.intermediario * 8 + totaisPorNivel.avancado * 24;
+  $('resultado').innerHTML = `<div class="cartaoResultado"><div class="placa"><strong>${resultado.totalGeral}</strong><span>${plural(resultado.totalGeral, 'brigadista', 'brigadistas')} no total, somando ${resultado.turnos.length} ${plural(resultado.turnos.length, 'turno', 'turnos')}</span></div>
+    <div class="corpoResultado">${conferenciaDoExemplo}${linhasDosTurnos}
+      <div class="legenda">${legenda}</div>
+      <p class="estrutura"><b>Estrutura sugerida (Anexo E):</b> 1 coordenador geral${quantidadeDeEdificacoes > 1 || quantidadeDeTurnosAtivos > 1 ? `, ${quantidadeDeEdificacoes * quantidadeDeTurnosAtivos} ${plural(quantidadeDeEdificacoes * quantidadeDeTurnosAtivos, 'chefe', 'chefes')} de edificação ou turno` : ''} e um líder em cada um dos ${pavimentosComBrigada} pavimentos ou setores com brigada, escolhidos entre os brigadistas. Formação total: ${formatar(horasDeFormacao)} h-aluno.</p>
+      <div class="acoesResultado"><button class="botao botaoPrincipal" data-acao="gerarMemorial">Gerar memorial</button><button class="botao" data-acao="novoCalculo">Novo cálculo em branco</button></div>
+    </div></div>`;
+  $('barraMovel').innerHTML = `<span>Total: ${resultado.totalGeral} ${plural(resultado.totalGeral, 'brigadista', 'brigadistas')}</span><a href="#resultado">Ver resultado</a>`;
+
+  const linhasDoDetalhe = resultado.edificacoes.flatMap(edificacao => edificacao.divisoes.flatMap(divisao => {
+    const linhas = divisao.pavimentos.flatMap(pavimentoAtual => pavimentoAtual.calculosPorTurno.map(calculo => `<tr><td data-l="Edificação">${escapar(edificacao.nomeDaEdificacao)} · ${divisao.codigoDaDivisao} ${divisao.grauDeRisco !== 'Não definido' ? divisao.grauDeRisco.toLowerCase() : ''}</td><td data-l="Pavimento">${escapar(pavimentoAtual.nomeDoPavimento)}</td><td data-l="Turno">${escapar(nomeDoTurno[calculo.idDoTurno])}</td><td class="n" data-l="População">${calculo.populacaoConsiderada ?? '–'}</td><td class="n" data-l="Brigadistas"><b>${calculo.brigadistas}</b></td><td class="regra" data-l="Conta">${escapar(calculo.explicacao)} <small>(${calculo.referencias.join(', ')})</small></td></tr>`));
+    const niveis = divisao.distribuicaoPorNivel.filter(item => divisao.subtotaisPorTurno[item.idDoTurno] > 0).map(item => `${escapar(nomeDoTurno[item.idDoTurno])}: ${['avancado', 'intermediario', 'basico'].filter(nivel => item[nivel]).map(nivel => `${item[nivel]} ${NOME_DO_NIVEL[nivel].toLowerCase()}`).join(' + ')} (${escapar(item.regra)})`).join('; ');
+    const subtotal = Object.values(divisao.subtotaisPorTurno).reduce((soma, valor) => soma + valor, 0);
+    return [...linhas, `<tr class="subtotal"><td data-l="Subtotal" colspan="4">Subtotal ${escapar(edificacao.nomeDaEdificacao)} · ${divisao.codigoDaDivisao}</td><td class="n" data-l="Brigadistas">${subtotal}</td><td class="regra" data-l="Níveis" style="font-weight:400">${niveis || '–'}</td></tr>`];
+  })).join('');
+  $('tabelaDetalhe').innerHTML = `<table class="stack"><thead><tr><th>Edificação e divisão</th><th>Pavimento</th><th>Turno</th><th style="text-align:right">População</th><th style="text-align:right">Brigadistas</th><th>Conta e referência</th></tr></thead><tbody>${linhasDoDetalhe || '<tr><td colspan="6">Nenhuma divisão cadastrada.</td></tr>'}</tbody></table>`;
+  $('listaAvisos').innerHTML = [...resultado.avisos, 'O atestado vale 12 meses e deve ser renovado quando 50% dos membros mudarem (itens 4.4.1.3 e 4.4.1.4.1).', 'A parte teórica pode ser feita em EAD, exceto os módulos 19 e 22 (item 4.4.1.1).'].map(aviso => `<li>${escapar(aviso)}</li>`).join('');
+  $('listaSuposicoes').innerHTML = SUPOSICOES.map(suposicao => `<li><b>${suposicao.codigo}.</b> ${escapar(suposicao.texto)}</li>`).join('');
+  document.querySelectorAll('#exemplos button').forEach(botao => botao.setAttribute('aria-pressed', String(botao.dataset.exemplo === estado.exemploCarregado)));
+  renderizarOrganograma(resultado);
+  salvar();
+}
+
+function atualizarTudo() { renderizarEntradas(); renderizarResultado(); }
+
+/* ======================= EVENTOS ======================= */
+$('exemplos').insertAdjacentHTML('beforeend', Object.keys(EXEMPLOS).map(letra => `<button class="botaoClaro" data-exemplo="${letra}">Exemplo ${letra}</button>`).join(''));
+$('exemplos').addEventListener('click', evento => { const botao = evento.target.closest('[data-exemplo]'); if (!botao) return; estado = estadoDoExemplo(botao.dataset.exemplo); atualizarTudo(); });
+
+const encontrarCartao = id => estado.divisoes.find(cartao => cartao.id === id);
+const CAMPOS_ESTRUTURAIS = new Set(['codigo', 'grauDeRisco', 'modoDeCalculo', 'funcionariosNaoDistribuidos']);
+document.querySelector('.colunaEntradas').addEventListener('input', evento => {
+  const elemento = evento.target;
+  const campo = elemento.dataset.campo;
+  if (!campo) return;
+  const valor = elemento.type === 'checkbox' ? elemento.checked : elemento.value;
+  const cartao = elemento.dataset.cartao && encontrarCartao(elemento.dataset.cartao);
+  if (campo === 'nomeDoTurno') estado.turnos.find(turno => turno.id === elemento.dataset.turno).nome = valor;
+  else if (campo === 'populacaoDoPavimento') cartao.pavimentos.find(item => item.id === elemento.dataset.pavimento).populacaoPorTurno[elemento.dataset.turno] = valor;
+  else if (campo === 'nomeDoPavimento') cartao.pavimentos.find(item => item.id === elemento.dataset.pavimento).nome = valor;
+  else if (campo === 'populacaoEspecial') cartao.populacaoEspecialPorTurno[elemento.dataset.turno] = valor;
+  else if (cartao) cartao[campo] = valor;
+  else estado[campo] = valor;
+  if (!['nomeDaPlanta', 'endereco', 'responsavelTecnico'].includes(campo)) estado.exemploCarregado = estado.exemploCarregado && campo.startsWith('nome') ? estado.exemploCarregado : null;
+  if (campo === 'codigo' || campo === 'grauDeRisco') cartao.grauDeRisco = DIVISAO_POR_CODIGO[cartao.codigo].riscos[cartao.grauDeRisco] ? cartao.grauDeRisco : Object.keys(DIVISAO_POR_CODIGO[cartao.codigo].riscos)[0];
+  if (CAMPOS_ESTRUTURAIS.has(campo) || campo === 'codigo') renderizarEntradas();
+  if (campo === 'nomeDaEdificacao') elemento.closest('.painel').querySelector('.etiquetaDivisao').textContent = cartao.codigo;
+  renderizarResultado();
+});
+
+document.addEventListener('click', evento => {
+  const botao = evento.target.closest('[data-acao]');
+  if (!botao) return;
+  const acao = botao.dataset.acao;
+  const cartao = botao.dataset.cartao && encontrarCartao(botao.dataset.cartao);
+  if (acao === 'gerarMemorial') {
+    if (typeof window.gerarMemorialDeCalculo === 'function') { window.gerarMemorialDeCalculo(window.obterResultadoDoDimensionamento(), $('areaDoMemorial')); mostrarAcoesDoMemorial(); $('areaDoMemorial').scrollIntoView({ behavior: 'smooth' }); }
+    else { $('areaDoMemorial').innerHTML = '<p class="alerta">O memorial imprimível ainda está sendo preparado e entra numa próxima versão. Por enquanto, o detalhamento abaixo traz a conta completa.</p>'; $('areaDoMemorial').scrollIntoView({ behavior: 'smooth' }); }
+    return;
+  }
+  if (acao === 'imprimirMemorial') {
+    const documentoParaImprimir = window.MemorialIT17.gerarDocumentoCompletoDoMemorial(window.obterResultadoDoDimensionamento());
+    $('estadoDoMemorial').textContent = abrirDocumentoParaImprimir(documentoParaImprimir) ? 'Na janela de impressão, escolha "Salvar como PDF" e papel A4.' : 'O navegador bloqueou a janela nova. Libere pop-ups para esta página ou use "Baixar memorial".';
+    return;
+  }
+  if (acao === 'baixarMemorial' || acao === 'copiarMemorial') {
+    const documento = window.MemorialIT17.gerarDocumentoCompletoDoMemorial(window.obterResultadoDoDimensionamento());
+    const estadoDoMemorial = $('estadoDoMemorial');
+    if (acao === 'baixarMemorial') baixarArquivoHtml('memorial-brigada-it17.html', documento).then(() => { estadoDoMemorial.textContent = 'Arquivo salvo. Abra no navegador e use Imprimir > Salvar como PDF (A4).'; }).catch(erro => { estadoDoMemorial.textContent = erro && erro.code === 'declined' ? 'Download cancelado.' : 'Não foi possível baixar. Use "Copiar para o Word".'; });
+    else (window.ClipboardItem ? navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([documento], { type: 'text/html' }), 'text/plain': new Blob([$('areaDoMemorial').innerText], { type: 'text/plain' }) })]) : navigator.clipboard.writeText($('areaDoMemorial').innerText)).then(() => { estadoDoMemorial.textContent = 'Copiado. Cole no Word ou no Google Docs.'; }).catch(() => { estadoDoMemorial.textContent = 'O navegador bloqueou a cópia. Selecione o texto e copie à mão.'; });
+    return;
+  }
+  estado.exemploCarregado = null;
+  if (acao === 'adicionarTurno') estado.turnos.push({ id: novoId('t'), nome: `Turno ${estado.turnos.length + 1}` });
+  if (acao === 'removerTurno') estado.turnos = estado.turnos.filter(turno => turno.id !== botao.dataset.turno);
+  if (acao === 'adicionarDivisao') estado.divisoes.push(criarCartao({ nomeDaEdificacao: `Edificação ${estado.divisoes.length + 1}` }));
+  if (acao === 'removerDivisao') estado.divisoes = estado.divisoes.filter(item => item.id !== cartao.id);
+  if (acao === 'adicionarPavimento') cartao.pavimentos.push(pavimento(`${cartao.pavimentos.length + 1}º pavimento`, {}));
+  if (acao === 'removerPavimento') cartao.pavimentos = cartao.pavimentos.filter(item => item.id !== botao.dataset.pavimento);
+  if (acao === 'novoCalculo') estado = { nomeDaPlanta: '', endereco: '', responsavelTecnico: '', aplicarOpcoesDeReducao: false, exemploCarregado: null, turnos: [{ id: novoId('t'), nome: 'Diurno' }], divisoes: [criarCartao()] };
+  atualizarTudo();
+});
+
+const CODIGO_DA_SUPOSICAO_NO_MEMORIAL = { S1: 'calculoPorPavimento', S2: 'arredondamentoOitenta', S3: 'a2Soma', S4: 'fronteiras4112', S5: 'nota8' };
+const NIVEL_NO_MEMORIAL = { nota8: 'Nota 8', nota1: 'Nota 1' };
+window.obterResultadoDoDimensionamento = () => {
+  const resultado = dimensionar(estado);
+  for (const edificacao of resultado.edificacoes) for (const divisao of edificacao.divisoes) {
+    const cartao = encontrarCartao(divisao.idDoCartao);
+    const linha = DIVISAO_POR_CODIGO[divisao.codigoDaDivisao].riscos[divisao.grauDeRisco];
+    divisao.valoresDaTabela = linha.faixas;
+    divisao.nivelDaTabela = NIVEL_NO_MEMORIAL[linha.nivel] || linha.nivel;
+    divisao.usaIngressosAVenda = false;
+    const contaPropria = !['nota5', 'oitentaPorCento', 'publico4112'].includes(divisao.tipoDeAcrescimo);
+    for (const pavimentoAtual of divisao.pavimentos) for (const calculo of pavimentoAtual.calculosPorTurno) {
+      if (contaPropria || calculo.populacaoConsiderada === null) calculo.passosPersonalizados = [calculo.explicacao.charAt(0).toUpperCase() + calculo.explicacao.slice(1) + '.'];
+      if (divisao.tipoDeAcrescimo === 'nota6') calculo.motivoDaPopulacaoConsiderada = 'nota 6: 50% dos funcionários';
+    }
+    divisao.distribuicaoPorNivel = divisao.distribuicaoPorNivel.map(item => ({ ...item, justificativa: item.regra }));
+    if (cartao && cartao.modoDeCalculo === 'somado') divisao.observacao = 'População de todos os pavimentos somada (Exemplo D).';
+  }
+  resultado.distribuicaoPorNivel = resultado.distribuicaoPorNivel.map(item => ({ ...item, justificativa: resultado.edificacoes.flatMap(edificacao => edificacao.divisoes.map(divisao => { const daDivisao = divisao.distribuicaoPorNivel.find(registro => registro.idDoTurno === item.idDoTurno); return daDivisao && daDivisao.regra ? `${divisao.codigoDaDivisao}: ${daDivisao.regra}` : ''; })).filter(Boolean).join('; ') }));
+  resultado.suposicoes = SUPOSICOES.map(suposicao => ({ codigo: CODIGO_DA_SUPOSICAO_NO_MEMORIAL[suposicao.codigo] || suposicao.codigo, texto: suposicao.texto }));
+  return resultado;
+};
+// Fora do claude.ai (ex.: GitHub Pages) não existe window.claude: aí os botões de imprimir aparecem e o download usa link temporário.
+const estaDentroDoClaude = Boolean(window.claude && window.claude.use);
+if (estaDentroDoClaude) document.documentElement.classList.add('dentroDoClaude');
+// Abre o documento completo numa janela nova e chama a impressão do navegador (onde dá para escolher "Salvar como PDF").
+function abrirDocumentoParaImprimir(conteudo) {
+  const janelaDeImpressao = window.open('', '_blank');
+  if (!janelaDeImpressao) return false;
+  janelaDeImpressao.document.open();
+  janelaDeImpressao.document.write(conteudo);
+  janelaDeImpressao.document.close();
+  const imprimirQuandoPronto = () => setTimeout(() => { janelaDeImpressao.focus(); janelaDeImpressao.print(); }, 400);
+  if (janelaDeImpressao.document.readyState === 'complete') imprimirQuandoPronto();
+  else janelaDeImpressao.addEventListener('load', imprimirQuandoPronto);
+  return true;
+}
+let capacidadeDeDownload = null;
+window.claude?.use?.('downloads').then(capacidade => { capacidadeDeDownload = capacidade; }).catch(() => {});
+// Dentro do claude.ai usa a capability downloads; num arquivo exportado e aberto direto no navegador, baixa por um link temporário.
+async function baixarArquivoHtml(nomeDoArquivo, conteudo) {
+  let capacidade = capacidadeDeDownload;
+  if (!capacidade && window.claude?.use) { try { capacidade = await window.claude.use('downloads'); } catch (erro) { capacidade = null; } }
+  if (capacidade) return capacidade.save({ filename: nomeDoArquivo, data: conteudo });
+  const endereco = URL.createObjectURL(new Blob([conteudo], { type: 'text/html;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = endereco; link.download = nomeDoArquivo; link.style.display = 'none';
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(endereco), 10000);
+}
+function mostrarAcoesDoMemorial() {
+  const area = $('areaDoMemorial');
+  area.insertAdjacentHTML('afterbegin', `<div class="miolo acoesResultado" style="margin:0 auto 16px"><h2 style="font-size:32px;width:100%">Memorial de cálculo</h2><button class="botao botaoPrincipal" data-acao="baixarMemorial">Baixar memorial (.html, pronto para PDF)</button><button class="botao somenteForaDoClaude" data-acao="imprimirMemorial">Imprimir / salvar em PDF</button><button class="botao" data-acao="copiarMemorial">Copiar para o Word</button><span class="nota" id="estadoDoMemorial" style="margin:0;align-self:center"></span></div>`);
+}
+/* ======================= ORGANOGRAMA (ANEXO E) ======================= */
+const ORDEM_DOS_NIVEIS = ['avancado', 'intermediario', 'basico'];
+const CSS_DO_ORGANOGRAMA = `
+.organograma{--papel:#fff;--tinta:#1a1a1a;--fio:#3a3a3a;--suaveOrg:#606060;--basicoOrg:#e9a800;--intermediarioOrg:#e2582a;--avancadoOrg:#7d1020;--vermelhoOrg:#c8102e;background:var(--papel);color:var(--tinta);font:13px/1.3 Barlow,Arial,sans-serif;padding:28px 24px;display:inline-block;min-width:100%;text-align:center}
+.organograma ul{display:flex;justify-content:center;padding:20px 0 0;margin:0;position:relative}
+.organograma>ul{padding-top:0}
+.organograma li{list-style:none;position:relative;padding:20px 7px 0;display:flex;flex-direction:column;align-items:center}
+.organograma li::before,.organograma li::after{content:'';position:absolute;top:0;right:50%;border-top:2px solid var(--fio);width:50%;height:20px}
+.organograma li::after{right:auto;left:50%;border-left:2px solid var(--fio)}
+.organograma li:only-child::before,.organograma li:only-child::after{display:none}
+.organograma li:only-child{padding-top:0}
+.organograma li:first-child::before,.organograma li:last-child::after{border:0 none}
+.organograma li:last-child::before{border-right:2px solid var(--fio)}
+.organograma ul ul::before{content:'';position:absolute;top:0;left:50%;border-left:2px solid var(--fio);height:20px}
+.organograma .topoDoOrganograma{position:relative}
+.organograma .posicao{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 8px;align-items:center;width:182px;background:var(--papel);border:1.5px solid var(--tinta);border-left-width:6px;border-radius:6px;padding:6px 8px;text-align:left;position:relative;z-index:1}
+.organograma .posicao.nivel-basico{border-left-color:var(--basicoOrg)}
+.organograma .posicao.nivel-intermediario{border-left-color:var(--intermediarioOrg)}
+.organograma .posicao.nivel-avancado{border-left-color:var(--avancadoOrg)}
+.organograma .posicao.chefia{border-color:var(--vermelhoOrg);background:#fff4f5}
+.organograma .posicao.coordenacao{border-color:var(--vermelhoOrg);background:var(--vermelhoOrg);color:#fff;width:210px}
+.organograma .posicao.coordenacao .papel,.organograma .posicao.coordenacao .detalhe,.organograma .posicao.coordenacao .local,.organograma .posicao.coordenacao input::placeholder{color:#ffe1e5}
+.organograma .posicao.coordenacao input{border-bottom-color:#ff9aa6}
+.organograma .substituto{position:absolute;left:calc(100% + 30px);top:0}
+.organograma .substituto::before{content:'';position:absolute;right:100%;top:50%;width:30px;border-top:2px dashed var(--fio)}
+.organograma .papel{grid-column:1/-1;font:700 12px/1.15 "Barlow Condensed",Arial,sans-serif;color:var(--suaveOrg)}
+.organograma .foto{grid-row:2/4;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#ececec;display:grid;place-items:center;cursor:pointer;position:relative}
+.organograma .foto img{width:100%;height:100%;object-fit:cover;display:block}
+.organograma .foto svg{width:22px;height:28px;color:#a5a5a5}
+.organograma .nome{font-weight:600;font-size:14px;min-height:1.3em;overflow-wrap:anywhere}
+.organograma .detalhe{font-size:12px;color:var(--suaveOrg);min-height:1.2em;overflow-wrap:anywhere}
+.organograma input{border:0;border-bottom:1px dashed #b5b5b5;border-radius:0;background:transparent;padding:1px 0;min-height:0;width:100%;font:inherit;color:inherit;outline-offset:2px}
+.organograma input.nome{font-weight:600;font-size:14px}
+.organograma .linhaEmBranco{display:block;border-bottom:1px solid #9a9a9a;height:1.1em}
+.organograma .local{grid-column:1/-1;font-size:11px;color:var(--suaveOrg);border-top:1px solid #e2e2e2;padding-top:3px;margin-top:2px}
+.organograma .removerFoto{position:absolute;left:36px;top:30px;width:18px;height:18px;border-radius:50%;border:0;background:#1a1a1a;color:#fff;font-size:11px;line-height:18px;padding:0;cursor:pointer;z-index:2}
+.organograma .equipe{position:relative;padding-top:14px}
+.organograma .equipe::before{content:'';position:absolute;top:0;left:50%;height:14px;border-left:2px solid var(--fio)}
+.organograma .grupoDaEquipe{display:grid;gap:6px;border:1.5px dashed #9a9a9a;border-radius:8px;padding:6px}
+.organograma .posicao.compacta{width:164px;grid-template-columns:32px minmax(0,1fr);padding:4px 6px}
+.organograma .posicao.compacta .foto{width:32px;height:32px}
+.organograma .posicao.compacta .foto svg{width:16px;height:21px}
+.organograma .posicao.compacta .nome,.organograma .posicao.compacta input.nome{font-size:13px}
+.organograma .posicao.compacta .removerFoto{left:24px;top:22px}
+`;
+document.head.insertAdjacentHTML('beforeend', `<style>${CSS_DO_ORGANOGRAMA}</style>`);
+
+function garantirOrganograma() {
+  if (!estado.organograma || typeof estado.organograma.posicoes !== 'object') estado.organograma = { posicoes: {}, modoDeImpressao: 'automatico' };
+  return estado.organograma;
+}
+const dadosDaPosicao = chave => garantirOrganograma().posicoes[chave] || {};
+const fotoValida = foto => typeof foto === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(foto);
+
+function construirArvoreDoOrganograma(resultado) {
+  const nomeDoTurno = Object.fromEntries(resultado.turnos.map(turno => [turno.idDoTurno, turno.nomeDoTurno]));
+  const setores = [];
+  for (const edificacao of resultado.edificacoes) for (const divisao of edificacao.divisoes) {
+    const setoresDaDivisao = [];
+    divisao.pavimentos.forEach((pavimentoAtual, indiceDoPavimento) => pavimentoAtual.calculosPorTurno.forEach(calculo => {
+      if (calculo.brigadistas <= 0) return;
+      const chaveBase = `${divisao.idDoCartao}|${indiceDoPavimento}|${calculo.idDoTurno}`;
+      setoresDaDivisao.push({
+        chaveBase, idDoTurno: calculo.idDoTurno, nomeDoTurno: nomeDoTurno[calculo.idDoTurno], nomeDaEdificacao: edificacao.nomeDaEdificacao,
+        codigoDaDivisao: divisao.codigoDaDivisao, nomeDoPavimento: pavimentoAtual.nomeDoPavimento,
+        lider: { chave: `L|${chaveBase}`, nivel: 'basico' },
+        brigadistas: Array.from({ length: calculo.brigadistas - 1 }, (_, indice) => ({ chave: `B|${chaveBase}|${indice + 1}`, nivel: 'basico' }))
+      });
+    }));
+    // Os níveis mais altos exigidos para a divisão no turno vão primeiro para os líderes, depois para os brigadistas.
+    for (const distribuicao of divisao.distribuicaoPorNivel) {
+      const filaDeNiveis = ORDEM_DOS_NIVEIS.flatMap(nivel => Array(distribuicao[nivel]).fill(nivel));
+      const setoresDoTurno = setoresDaDivisao.filter(setor => setor.idDoTurno === distribuicao.idDoTurno);
+      setoresDoTurno.forEach(setor => { setor.lider.nivel = filaDeNiveis.shift() || 'basico'; });
+      setoresDoTurno.forEach(setor => setor.brigadistas.forEach(brigadista => { brigadista.nivel = filaDeNiveis.shift() || 'basico'; }));
+    }
+    setores.push(...setoresDaDivisao);
+  }
+  const turnosComBrigada = [...new Set(setores.map(setor => setor.idDoTurno))];
+  const edificacoesComBrigada = [...new Set(setores.map(setor => setor.nomeDaEdificacao))];
+  let criterioDosChefes = 'nenhum';
+  let gruposDeChefia = [{ chefe: null, setores }];
+  if (turnosComBrigada.length > 1) {
+    criterioDosChefes = 'turno';
+    gruposDeChefia = turnosComBrigada.map(idDoTurno => ({ chefe: { chave: `C|turno|${idDoTurno}`, papel: `Chefe do turno ${nomeDoTurno[idDoTurno]}` }, setores: setores.filter(setor => setor.idDoTurno === idDoTurno) }));
+  } else if (edificacoesComBrigada.length > 1) {
+    criterioDosChefes = 'edificacao';
+    gruposDeChefia = edificacoesComBrigada.map(nome => ({ chefe: { chave: `C|edificacao|${nome}`, papel: `Chefe da edificação ${nome}` }, setores: setores.filter(setor => setor.nomeDaEdificacao === nome) }));
+  }
+  for (const grupo of gruposDeChefia) grupo.setores.forEach((setor, indice) => {
+    setor.numeroDoSetor = indice + 1;
+    const partesDoLocal = [criterioDosChefes === 'edificacao' ? '' : setor.nomeDaEdificacao, setor.nomeDoPavimento, criterioDosChefes === 'turno' || turnosComBrigada.length < 2 ? '' : setor.nomeDoTurno].filter(Boolean);
+    setor.local = partesDoLocal.join(' · ');
+  });
+  return { criterioDosChefes, gruposDeChefia, quantidadeDeSetores: setores.length };
+}
+
+function listarPosicoesEmOrdem(arvore) {
+  const posicoes = [{ chave: 'coordenador', papel: 'Coordenador geral', local: 'Toda a planta', nivel: null, turno: 'Todos' }, { chave: 'substituto', papel: 'Substituto do coordenador', local: 'Toda a planta', nivel: null, turno: 'Todos' }];
+  for (const grupo of arvore.gruposDeChefia) {
+    if (grupo.chefe) posicoes.push({ chave: grupo.chefe.chave, papel: grupo.chefe.papel, local: arvore.criterioDosChefes === 'turno' ? 'Todas as edificações' : grupo.chefe.papel.replace('Chefe da edificação ', ''), nivel: null, turno: arvore.criterioDosChefes === 'turno' ? grupo.setores[0].nomeDoTurno : 'Todos' });
+    for (const setor of grupo.setores) {
+      posicoes.push({ chave: setor.lider.chave, papel: `Líder do setor nº ${setor.numeroDoSetor}`, local: `${setor.nomeDaEdificacao} · ${setor.nomeDoPavimento}`, nivel: setor.lider.nivel, turno: setor.nomeDoTurno });
+      setor.brigadistas.forEach(brigadista => posicoes.push({ chave: brigadista.chave, papel: 'Brigadista', local: `${setor.nomeDaEdificacao} · ${setor.nomeDoPavimento}`, nivel: brigadista.nivel, turno: setor.nomeDoTurno }));
+    }
+  }
+  return posicoes;
+}
+
+function htmlDaPosicao({ chave, papel, local, nivel, classeExtra = '', editavel }) {
+  const dados = dadosDaPosicao(chave);
+  const imagem = fotoValida(dados.foto) ? `<img src="${dados.foto}" alt="">` : '<svg aria-hidden="true"><use href="#iconeBrigadista"/></svg>';
+  const foto = editavel
+    ? `<label class="foto" title="Adicionar ou trocar a foto">${imagem}<input type="file" accept="image/*" data-foto="${escapar(chave)}" hidden></label>${fotoValida(dados.foto) ? `<button class="removerFoto" data-remover-foto="${escapar(chave)}" title="Remover foto" aria-label="Remover foto">✕</button>` : ''}`
+    : `<span class="foto">${imagem}</span>`;
+  const nome = editavel
+    ? `<input class="nome" data-posicao="${escapar(chave)}" data-campo-posicao="nome" placeholder="Nome" aria-label="Nome – ${escapar(papel)}" value="${escapar(dados.nome || '')}">`
+    : `<span class="nome">${dados.nome ? escapar(dados.nome) : '<span class="linhaEmBranco"></span>'}</span>`;
+  const detalhe = editavel
+    ? `<input class="detalhe" data-posicao="${escapar(chave)}" data-campo-posicao="detalhe" placeholder="Setor, ramal ou telefone" aria-label="Detalhe – ${escapar(papel)}" value="${escapar(dados.detalhe || '')}">`
+    : `<span class="detalhe">${escapar(dados.detalhe || '')}</span>`;
+  const classeDoNivel = nivel ? `nivel-${nivel}` : '';
+  const rotuloDoNivel = nivel ? ` · ${NOME_DO_NIVEL[nivel].toLowerCase()}` : '';
+  return `<div class="posicao ${classeDoNivel} ${classeExtra}"><span class="papel">${escapar(papel)}${rotuloDoNivel}</span>${foto}${nome}${detalhe}${local ? `<span class="local">${escapar(local)}</span>` : ''}</div>`;
+}
+
+function htmlDoSetor(setor, editavel) {
+  const quantidade = setor.brigadistas.length;
+  const colunas = Math.max(1, Math.ceil(quantidade / 6));
+  const equipe = quantidade ? `<div class="equipe"><div class="grupoDaEquipe" style="grid-template-columns:repeat(${colunas},auto)">${setor.brigadistas.map(brigadista => htmlDaPosicao({ chave: brigadista.chave, papel: 'Brigadista', nivel: brigadista.nivel, classeExtra: 'compacta', editavel })).join('')}</div></div>` : '';
+  return `<li>${htmlDaPosicao({ chave: setor.lider.chave, papel: `Líder do setor nº ${setor.numeroDoSetor} (brigadista)`, local: setor.local, nivel: setor.lider.nivel, editavel })}${equipe}</li>`;
+}
+
+function htmlDaArvore(arvore, editavel, apenasOGrupo = null) {
+  const grupos = apenasOGrupo === null ? arvore.gruposDeChefia : [arvore.gruposDeChefia[apenasOGrupo]];
+  const coordenador = htmlDaPosicao({ chave: 'coordenador', papel: 'Coordenador geral da brigada', local: 'Toda a planta', classeExtra: 'coordenacao', editavel });
+  const substituto = htmlDaPosicao({ chave: 'substituto', papel: 'Substituto do coordenador', classeExtra: 'chefia substituto', editavel });
+  const filhos = arvore.gruposDeChefia[0].chefe
+    ? grupos.map(grupo => `<li>${htmlDaPosicao({ chave: grupo.chefe.chave, papel: grupo.chefe.papel, classeExtra: 'chefia', editavel })}<ul>${grupo.setores.map(setor => htmlDoSetor(setor, editavel)).join('')}</ul></li>`).join('')
+    : grupos[0].setores.map(setor => htmlDoSetor(setor, editavel)).join('');
+  return `<ul><li><div class="topoDoOrganograma">${coordenador}${substituto}</div>${filhos ? `<ul>${filhos}</ul>` : ''}</li></ul>`;
+}
+
+let arvoreAtualDoOrganograma = null;
+let assinaturaDoOrganograma = '';
+function renderizarOrganograma(resultado, forcar = false) {
+  const arvore = construirArvoreDoOrganograma(resultado);
+  arvoreAtualDoOrganograma = arvore;
+  const assinatura = JSON.stringify(arvore);
+  if (assinatura !== assinaturaDoOrganograma || forcar) {
+    assinaturaDoOrganograma = assinatura;
+    $('organograma').innerHTML = arvore.quantidadeDeSetores ? htmlDaArvore(arvore, true) : '<p class="nota" style="margin:0">Preencha a população para gerar o organograma.</p>';
+  }
+  $('modoDeImpressao').value = garantirOrganograma().modoDeImpressao || 'automatico';
+  atualizarSituacaoDoOrganograma();
+}
+
+function atualizarSituacaoDoOrganograma(mensagemExtra = '') {
+  if (!arvoreAtualDoOrganograma) return;
+  const posicoes = listarPosicoesEmOrdem(arvoreAtualDoOrganograma);
+  const preenchidas = posicoes.filter(posicao => (dadosDaPosicao(posicao.chave).nome || '').trim()).length;
+  const comFoto = posicoes.filter(posicao => fotoValida(dadosDaPosicao(posicao.chave).foto)).length;
+  const criterio = { nenhum: 'sem nível de chefia, porque há uma só edificação e um só turno (Exemplos 1 e 2)', turno: 'com um chefe por turno (Exemplo 4)', edificacao: 'com um chefe por edificação (Exemplo 3)' }[arvoreAtualDoOrganograma.criterioDosChefes];
+  $('situacaoDoOrganograma').textContent = `${posicoes.length} posições, ${criterio}. ${preenchidas} com nome e ${comFoto} com foto.${mensagemExtra ? ' ' + mensagemExtra : ''}`;
+}
+
+async function reduzirFoto(arquivo) {
+  const endereco = URL.createObjectURL(arquivo);
+  try {
+    const imagem = new Image();
+    imagem.src = endereco;
+    await imagem.decode();
+    const lado = 160;
+    const tela = document.createElement('canvas');
+    tela.width = tela.height = lado;
+    const menorLado = Math.min(imagem.naturalWidth, imagem.naturalHeight);
+    tela.getContext('2d').drawImage(imagem, (imagem.naturalWidth - menorLado) / 2, (imagem.naturalHeight - menorLado) / 2, menorLado, menorLado, 0, 0, lado, lado);
+    return tela.toDataURL('image/jpeg', 0.82);
+  } finally { URL.revokeObjectURL(endereco); }
+}
+
+function salvarOrganograma() {
+  if (!salvar()) atualizarSituacaoDoOrganograma('Atenção: o navegador não teve espaço para guardar tudo; baixe o organograma para não perder as fotos.');
+}
+
+$('organograma').addEventListener('input', evento => {
+  const campo = evento.target.dataset.campoPosicao;
+  if (!campo) return;
+  const chave = evento.target.dataset.posicao;
+  const posicoes = garantirOrganograma().posicoes;
+  posicoes[chave] = { ...(posicoes[chave] || {}), [campo]: evento.target.value };
+  salvarOrganograma();
+  atualizarSituacaoDoOrganograma();
+});
+$('organograma').addEventListener('change', async evento => {
+  const chave = evento.target.dataset.foto;
+  const arquivo = evento.target.files && evento.target.files[0];
+  if (!chave || !arquivo) return;
+  try {
+    const foto = await reduzirFoto(arquivo);
+    const posicoes = garantirOrganograma().posicoes;
+    posicoes[chave] = { ...(posicoes[chave] || {}), foto };
+    salvarOrganograma();
+    renderizarOrganograma(window.ultimoResultadoDoDimensionamento, true);
+  } catch (erro) { atualizarSituacaoDoOrganograma('Não consegui ler essa imagem. Tente um JPG ou PNG.'); }
+});
+$('organograma').addEventListener('click', evento => {
+  const botao = evento.target.closest('[data-remover-foto]');
+  if (!botao) return;
+  const posicoes = garantirOrganograma().posicoes;
+  if (posicoes[botao.dataset.removerFoto]) delete posicoes[botao.dataset.removerFoto].foto;
+  salvarOrganograma();
+  renderizarOrganograma(window.ultimoResultadoDoDimensionamento, true);
+});
+$('modoDeImpressao').addEventListener('change', evento => { garantirOrganograma().modoDeImpressao = evento.target.value; salvar(); });
+
+function gerarDocumentoDoOrganograma() {
+  const arvore = arvoreAtualDoOrganograma;
+  const resultado = window.ultimoResultadoDoDimensionamento;
+  const modo = garantirOrganograma().modoDeImpressao || 'automatico';
+  const posicoes = listarPosicoesEmOrdem(arvore);
+  const separarPorChefe = arvore.gruposDeChefia[0].chefe && arvore.gruposDeChefia.length > 1 && (modo === 'porChefe' || (modo === 'automatico' && posicoes.length > 40));
+  const nomeDaPlanta = resultado.identificacao.nomeDaPlanta || 'Planta sem nome';
+  const dataDeHoje = new Date().toLocaleDateString('pt-BR');
+  const legenda = `<span class="legendaItem"><i style="background:#7d1020"></i>Avançado (24 h)</span><span class="legendaItem"><i style="background:#e2582a"></i>Intermediário (8 h)</span><span class="legendaItem"><i style="background:#e9a800"></i>Básico (4 h)</span>`;
+  const cabecalho = subtitulo => `<header class="cabecalhoDaFolha"><div><h1>Organograma da brigada de incêndio</h1><p>${escapar(nomeDaPlanta)}${resultado.identificacao.endereco ? ' · ' + escapar(resultado.identificacao.endereco) : ''}${subtitulo ? ' · ' + escapar(subtitulo) : ''}</p></div><div class="direita"><p>IT 17/2025 – Anexo E · ${resultado.totalGeral} brigadistas · ${dataDeHoje}</p><p class="legenda">${legenda}</p></div></header>`;
+  const paginasDoOrganograma = separarPorChefe
+    ? arvore.gruposDeChefia.map((grupo, indice) => `<section class="pagina">${cabecalho(grupo.chefe.papel)}<div class="ajuste"><div class="organograma">${htmlDaArvore(arvore, false, indice)}</div></div></section>`).join('')
+    : `<section class="pagina">${cabecalho('')}<div class="ajuste"><div class="organograma">${htmlDaArvore(arvore, false)}</div></div></section>`;
+  const linhasDaRelacao = posicoes.map(posicao => { const dados = dadosDaPosicao(posicao.chave); return `<tr><td>${escapar(posicao.papel)}</td><td>${escapar(dados.nome || '')}</td><td>${escapar(dados.detalhe || '')}</td><td>${escapar(posicao.local)}</td><td>${escapar(posicao.turno)}</td><td>${posicao.nivel ? NOME_DO_NIVEL[posicao.nivel] : '–'}</td></tr>`; }).join('');
+  const relacao = `<section class="paginaLivre">${cabecalho('Relação nominal')}<table class="relacao"><thead><tr><th>Função</th><th>Nome</th><th>Setor, ramal ou telefone</th><th>Local de atuação</th><th>Turno</th><th>Nível</th></tr></thead><tbody>${linhasDaRelacao}</tbody></table><p class="rodape">Relação para o quadro de avisos da brigada (item 4.8.1.1). Coordenador, substituto e chefes são escolhidos entre os brigadistas aprovados (item 4.3.1.1).</p></section>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Organograma da brigada – ${escapar(nomeDaPlanta)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Barlow,Arial,sans-serif;color:#1a1a1a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pagina{width:277mm;height:190mm;display:flex;flex-direction:column;page-break-after:always;break-after:page;margin:0 auto 10mm;overflow:hidden}.paginaLivre{width:277mm;margin:0 auto}
+.cabecalhoDaFolha{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;border-bottom:3px solid #c8102e;padding-bottom:6px;margin-bottom:8px}.cabecalhoDaFolha h1{font:700 26px/1 "Barlow Condensed",Arial,sans-serif;margin:0}.cabecalhoDaFolha p{margin:3px 0 0;font-size:13px}.direita{text-align:right}
+.legendaItem{margin-left:12px;white-space:nowrap}.legendaItem i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.ajuste{flex:1;min-height:0;overflow:hidden;display:flex;justify-content:center;align-items:flex-start}
+.relacao{width:100%;border-collapse:collapse;font-size:12px}.relacao th{text-align:left;border-bottom:2px solid #1a1a1a;padding:5px 6px}.relacao td{border-bottom:1px solid #ccc;padding:5px 6px;height:24px}.relacao tr{break-inside:avoid}.rodape{font-size:11px;color:#555}
+@media screen{body{background:#e9e9e9;padding:16px}.pagina,.paginaLivre{background:#fff;padding:10mm;width:297mm;box-shadow:0 1px 4px rgba(0,0,0,.15)}.pagina{height:210mm}}
+${CSS_DO_ORGANOGRAMA}</style></head><body>
+<svg width="0" height="0" style="position:absolute"><symbol id="iconeBrigadista" viewBox="0 0 20 26"><path d="M3 9.5a7 6 0 0 1 14 0z" fill="currentColor"/><rect x="1.5" y="9" width="17" height="2" rx="1" fill="currentColor"/><circle cx="10" cy="13.5" r="3.4" fill="currentColor" opacity=".75"/><path d="M3.5 26v-5.5a6.5 5 0 0 1 13 0V26z" fill="currentColor"/></symbol></svg>
+${paginasDoOrganograma}${relacao}
+<script>
+function ajustarOrganogramas(){document.querySelectorAll('.ajuste').forEach(function(caixa){var desenho=caixa.firstElementChild;desenho.style.zoom=1;var escala=Math.min(1,caixa.clientWidth/desenho.scrollWidth,caixa.clientHeight/desenho.scrollHeight);desenho.style.zoom=escala;});}
+window.addEventListener('load',ajustarOrganogramas);window.addEventListener('beforeprint',ajustarOrganogramas);
+<\/script></body></html>`;
+}
+
+const botaoLimparOrganograma = () => document.querySelector('[data-acao-organograma="limpar"]');
+$('secaoOrganograma').addEventListener('click', evento => {
+  const botao = evento.target.closest('[data-acao-organograma]');
+  if (!botao || !arvoreAtualDoOrganograma) return;
+  const acao = botao.dataset.acaoOrganograma;
+  if (acao === 'baixar') {
+    const nomeDoArquivo = 'organograma-brigada-' + ((estado.nomeDaPlanta || 'planta').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'planta') + '.html';
+    baixarArquivoHtml(nomeDoArquivo, gerarDocumentoDoOrganograma())
+      .then(() => atualizarSituacaoDoOrganograma('Arquivo salvo. Abra no navegador e use Imprimir com papel A4 em paisagem.'))
+      .catch(erro => atualizarSituacaoDoOrganograma(erro && erro.code === 'declined' ? 'Download cancelado.' : 'Não foi possível baixar o arquivo.'));
+  }
+  if (acao === 'imprimir') {
+    atualizarSituacaoDoOrganograma(abrirDocumentoParaImprimir(gerarDocumentoDoOrganograma()) ? 'Na janela de impressão, escolha "Salvar como PDF", papel A4 e orientação paisagem.' : 'O navegador bloqueou a janela nova. Libere pop-ups para esta página ou use "Baixar para imprimir".');
+  }
+  if (acao === 'preencherLista') {
+    const linhas = $('listaDeNomes').value.split(/\r?\n/).map(linha => linha.trim()).filter(Boolean);
+    const apenasVazias = $('apenasPosicoesVazias').checked;
+    const posicoes = garantirOrganograma().posicoes;
+    let proximaLinha = 0;
+    for (const posicao of listarPosicoesEmOrdem(arvoreAtualDoOrganograma)) {
+      if (proximaLinha >= linhas.length) break;
+      const atual = posicoes[posicao.chave] || {};
+      if (apenasVazias && (atual.nome || '').trim()) continue;
+      const [nome, ...resto] = linhas[proximaLinha++].split(/[;\t]/);
+      posicoes[posicao.chave] = { ...atual, nome: nome.trim(), detalhe: resto.join(' ').trim() || atual.detalhe || '' };
+    }
+    salvarOrganograma();
+    renderizarOrganograma(window.ultimoResultadoDoDimensionamento, true);
+    const sobra = linhas.length - proximaLinha;
+    atualizarSituacaoDoOrganograma(`${proximaLinha} ${plural(proximaLinha, 'nome aplicado', 'nomes aplicados')}${sobra > 0 ? `; ${sobra} ${plural(sobra, 'sobrou', 'sobraram')} por falta de posição vazia` : ''}.`);
+  }
+  if (acao === 'limpar') {
+    if (botao.dataset.confirmando !== 'sim') { botao.dataset.confirmando = 'sim'; botao.textContent = 'Confirmar: apagar nomes e fotos'; setTimeout(() => { const atual = botaoLimparOrganograma(); if (atual) { atual.dataset.confirmando = ''; atual.textContent = 'Limpar nomes e fotos'; } }, 4000); return; }
+    garantirOrganograma().posicoes = {};
+    botao.dataset.confirmando = ''; botao.textContent = 'Limpar nomes e fotos';
+    salvarOrganograma();
+    renderizarOrganograma(window.ultimoResultadoDoDimensionamento, true);
+  }
+});
+
+window.motorDaBrigada = { dimensionar, estadoDoExemplo, EXEMPLOS, construirArvoreDoOrganograma, gerarDocumentoDoOrganograma };
+atualizarTudo();
+}
+</script>
